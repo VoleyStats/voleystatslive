@@ -236,7 +236,7 @@
 
             <!-- ============ 1. GENERAL ============ -->
             <template v-if="activeTab === 'general'">
-                <!-- KPIs: side-out / break -->
+                <!-- KPIs: side-out / break / modSO / diferencial / FBSO -->
                 <section class="w-full grid grid-cols-2 gap-2">
                     <article class="card p-3 text-center">
                         <p class="text-2xl font-display font-bold text-brand-300">{{ pct(sideOut.won, sideOut.total) }}</p>
@@ -245,6 +245,23 @@
                     <article class="card p-3 text-center">
                         <p class="text-2xl font-display font-bold text-brand-300">{{ pct(breakPts.won, breakPts.total) }}</p>
                         <p class="text-xs text-slate-400 leading-4 mt-1">{{ $t('stats.break') }}<br />{{ breakPts.won }}/{{ breakPts.total }}</p>
+                    </article>
+                    <article class="card p-3 text-center" :title="$t('stats.modSideOutHint')">
+                        <p class="text-2xl font-display font-bold text-brand-300">{{ pct(modSideOut.won, modSideOut.total) }}</p>
+                        <p class="text-xs text-slate-400 leading-4 mt-1">{{ $t('stats.modSideOut') }}<br />{{ modSideOut.won }}/{{ modSideOut.total }}</p>
+                        <p class="text-[10px] text-slate-500 leading-3 mt-1">{{ $t('stats.modSideOutHint') }}</p>
+                    </article>
+                    <article class="card p-3 text-center" :title="$t('stats.sideOutDiffHint')">
+                        <p class="text-2xl font-display font-bold" :class="sideOutDiff === null ? 'text-slate-500' : sideOutDiff >= 0 ? 'text-volt-400' : 'text-red-400'">
+                            {{ sideOutDiff === null ? '—' : signedPp(sideOutDiff) }}
+                        </p>
+                        <p class="text-xs text-slate-400 leading-4 mt-1">{{ $t('stats.sideOutDiff') }}</p>
+                        <p class="text-[10px] text-slate-500 leading-3 mt-1">{{ $t('stats.sideOutDiffHint') }}</p>
+                    </article>
+                    <article v-if="fbso.total >= FBSO_MIN" class="card p-3 text-center col-span-2" :title="$t('stats.fbsoHint')">
+                        <p class="text-2xl font-display font-bold text-brand-300">{{ pct(fbso.won, fbso.total) }}</p>
+                        <p class="text-xs text-slate-400 leading-4 mt-1">{{ $t('stats.fbso') }}<br />{{ fbso.won }}/{{ fbso.total }}</p>
+                        <p class="text-[10px] text-slate-500 leading-3 mt-1">{{ $t('stats.fbsoHint') }}</p>
                     </article>
                 </section>
 
@@ -441,7 +458,13 @@ import {
     rivalBlockouts,
     rivalCorridors,
     serveLine,
+    serveEVS,
     sideOutStats,
+    modifiedSideOut,
+    sideOutDifferential,
+    firstBallSideOut,
+    FBSO_MIN,
+    signedPp,
     unforcedShare,
 } from "../utils/volleyStats";
 
@@ -683,6 +706,10 @@ const streak = computed(() => {
 // Side-out / break por `server` (motor único, METRICS.md §2.1).
 const sideOut = computed(() => sideOutStats(pointEnders.value));
 const breakPts = computed(() => breakStats(pointEnders.value));
+// modSO% (sin errores de saque rival), diferencial (pp) y FBSO (METRICS §2.1).
+const modSideOut = computed(() => modifiedSideOut(pointEnders.value));
+const sideOutDiff = computed(() => sideOutDifferential(sideOut.value, breakPts.value));
+const fbso = computed(() => firstBallSideOut(gameStats.value, derived.value));
 
 // ------------------------------------------------------------------ punto a punto
 const timeline = computed(() =>
@@ -789,8 +816,11 @@ const insights = computed(() => {
     }
 
     // Saque (D1): por `server`, con la falta de pie (32) y sin K1.
+    // D8 (METRICS §2.8): el error de saque solo es "malo" si el EVS lo culpa;
+    // un saque arriesgado con EVS >= 0,10 compensa su tasa de error.
     const serve = serveLine(game, derived.value);
-    if (serve.total >= 8 && serve.errors >= 3 && serve.errors / serve.total >= 0.25) {
+    const evs = serveEVS(points, derived.value);
+    if (serve.total >= 8 && serve.errors >= 3 && serve.errors / serve.total >= 0.25 && evs && evs.evs < 0.1) {
         out.push({ icon: "bi-bullseye", color: "text-yellow-400", text: t("stats.insights.serveErrors", { errors: serve.errors, total: serve.total }) });
     }
 

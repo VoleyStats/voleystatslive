@@ -441,7 +441,15 @@
       "adjust": "Ajuste",
       "freeball": "Free ball",
       "downhit": "Free"
-    }
+    },
+    "modSideOut": "Side-out modificado",
+    "modSideOutHint": "Sin contar sus errores de saque",
+    "rotationSoMod": "SO mod.",
+    "sideOutDiff": "Diferencial de side-out",
+    "sideOutDiffHint": "Tu side-out menos el suyo",
+    "fbso": "Side-out al primer balón",
+    "fbsoHint": "Side-outs ganados con el primer ataque tras recibir",
+    "posPctMerged": "Recepción Pos% (#%)"
   },
   "players": {
     "emptyTitle": "Sin datos de jugadoras",
@@ -455,8 +463,8 @@
     "directionsTitle": "Direcciones",
     "kpiPoints": "Puntos",
     "kpiAttack": "Ataque",
-    "kpiReception": "Recepción",
-    "kpiServe": "Saque",
+    "kpiReception": "Recepción Pos% (#%)",
+    "kpiServe": "Saque Pos%",
     "kpiUnforced": "No forzados"
   },
   "team": {
@@ -490,7 +498,6 @@
     "streakLost": "derrotas seguidas",
     "recentForm": "Racha reciente",
     "kpis": "Rendimiento del equipo",
-    "receptionMark": "Recepción",
     "attackEff": "Eficiencia de ataque",
     "unforced": "Errores no forzados",
     "byArea": "Totales por área",
@@ -517,7 +524,7 @@
     "rotationsAverages": "Medias",
     "colSO": "SO%",
     "colBR": "BR%",
-    "colRec": "Rec",
+    "colRec": "Rec Pos%",
     "colEff": "Efic.",
     "colErr": "Err",
     "colPts": "Pts",
@@ -537,20 +544,19 @@
     "col3": "3",
     "col2": "2",
     "col1": "1",
-    "colWonServing": "Pts sacando",
     "colBlocks": "Bloqueos",
     "colNet": "Red",
     "colHandling": "Dobles",
     "colRotationFault": "Rotación",
     "colUnderNet": "Invasión",
     "markEff": "Eficiencia",
-    "markServe03": "Nota /3",
-    "markReceivePct": "% recepción (perfectas)",
-    "markFree03": "Nota /3",
     "directionsTitle": "Direcciones de equipo",
     "directionsUs": "Nosotras",
     "directionsRival": "Rival",
-    "allPlayers": "Todas"
+    "allPlayers": "Todas",
+    "colServePos": "Pos%",
+    "colPgBp": "P-G (BP%)",
+    "posPctMerged": "Pos% (#%)"
   },
   "courtMap": {
     "attackUpUs": "Tus jugadoras atacan hacia arriba",

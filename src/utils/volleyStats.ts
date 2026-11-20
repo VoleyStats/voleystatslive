@@ -33,19 +33,10 @@ export const SERVE_ERR_IDS = ["15", "32"];
 export const RECEPTION_IDS = ["1", "2", "3", "4", "22"];
 // CATEGORÍA de recepción: id de acción -> 3 (#), 2 (+), 1 (-), -1 (overpass,
 // id "1"), 0 (error, id "22"). Es una clave de categoría (histogramas, ataque
-// según la recepción, leyendas) — NUNCA se suma: el overpass restaría. Toda
-// nota o media usa `RECEPTION_VALUES`.
+// según la recepción, leyendas). La nota 0-3 está retirada (D6): la calidad es
+// Pos% (#%), ver `receptionLine`.
 export const RECEPTION_OVERPASS = -1;
 export const RECEPTION_CATEGORIES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": RECEPTION_OVERPASS, "22": 0 };
-// VALOR de recepción en la escala 0-3 de la nota: # 3, + 2, - 1, overpass
-// 0.5, error 0.
-export const RECEPTION_VALUES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": 0.5, "22": 0 };
-// Nota de saque 0-3: débil 0.5, medio 1, fuerte 2, ace 3; el error pesa 0 pero
-// sigue en el denominador.
-export const SERVE_WEIGHT_WEAK = 0.5;
-export const SERVE_WEIGHT_MEDIUM = 1;
-export const SERVE_WEIGHT_STRONG = 2;
-export const SERVE_WEIGHT_ACE = 3;
 // Familias por fundamento (`actionsByType` de la app).
 export const BLOCK_IDS = ["7", "13", "20"];
 export const DIG_IDS = ["23", "5", "21", "43", "44", "45", "46", "25", "35", "36", "37"];
@@ -314,6 +305,66 @@ export function sideOutStats(pointEnders: StatDoc[]): WinLoss {
     return { total: rec.length, won: rec.filter((s) => s.to === 1).length };
 }
 
+// Side-out modificado (modSO%, D7): `sideOutStats` sin los rallies que cierra
+// una fila DEL RIVAL con error de saque (15/32): ahí no hubo que recibir.
+// Se quitan de numerador y denominador.
+export function modifiedSideOut(pointEnders: StatDoc[]): WinLoss {
+    const so = sideOutStats(pointEnders);
+    const gifts = pointEnders.filter((s) => rivalServing(s) && s.to === 1 && isRival(s) && SERVE_ERR_IDS.includes(aid(s))).length;
+    return { total: so.total - gifts, won: so.won - gifts };
+}
+
+// Side-out modificado del RIVAL (por rotación rival): rallies con nuestro
+// saque, ganados por el rival / jugados, quitando los que cierra una fila
+// PROPIA de error de saque (15/32). El break point propio sigue en crudo.
+export function rivalModifiedSideOut(pointEnders: StatDoc[]): WinLoss {
+    const own = pointEnders.filter((s) => !rivalServing(s) && s.to !== 0);
+    const gifts = own.filter((s) => s.to === 2 && !isRival(s) && SERVE_ERR_IDS.includes(aid(s))).length;
+    const lost = own.filter((s) => s.to === 2).length;
+    return { total: own.length - gifts, won: lost - gifts };
+}
+
+// Diferencial de side-out, en puntos porcentuales con signo: `SO% + BP% - 1`
+// (= SO% propio - SO% del rival). `null` si falta alguno de los dos lados.
+export function sideOutDifferential(so: WinLoss, br: WinLoss): number | null {
+    if (!so.total || !br.total) return null;
+    return roundHalfAway((so.won / so.total + br.won / br.total - 1) * 100);
+}
+
+export const signedPp = (n: number): string => (n > 0 ? "+" : "") + n;
+
+// FBSO (side-out al primer balón): de los rallies con saque rival que contienen
+// una recepción propia, los ganados cuyo PRIMER ataque propio posterior a esa
+// recepción es kill (`isKill`, derivados incluidos). `game` = secuencia
+// cronológica de UN partido sin admin, CON filas del rival (los sets no se
+// mezclan: un rally no cruza de set). Se muestra solo con `total >= FBSO_MIN`.
+export const FBSO_MIN = 10;
+export function firstBallSideOut(game: StatDoc[], d: DerivedCredits): WinLoss {
+    let total = 0;
+    let won = 0;
+    let rally: StatDoc[] = [];
+    let lastSet: unknown = null;
+    for (const s of game) {
+        const setKey = s?.set?.number ?? s?.set?.id ?? null;
+        if (setKey !== lastSet) {
+            lastSet = setKey;
+            rally = [];
+        }
+        rally.push(s);
+        if (s.to === 0) continue;
+        if (rivalServing(s)) {
+            const recIdx = rally.findIndex((r) => !isRival(r) && RECEPTION_IDS.includes(aid(r)));
+            if (recIdx >= 0) {
+                total++;
+                const first = rally.slice(recIdx + 1).find((r) => !isRival(r) && ATTACK_IDS.includes(aid(r)));
+                if (first && isKill(first, d)) won++;
+            }
+        }
+        rally = [];
+    }
+    return { total, won };
+}
+
 // Break: puntos jugados con saque propio (por `server`).
 export function breakStats(pointEnders: StatDoc[]): WinLoss {
     const srv = pointEnders.filter((s) => !rivalServing(s));
@@ -381,35 +432,27 @@ export function ownServes(game: StatDoc[], serverId?: string): StatDoc[] {
     );
 }
 
-export function serveLine(game: StatDoc[], d: DerivedCredits, playerId?: string): { total: number; aces: number; errors: number } {
+export interface ServeLine {
+    total: number;
+    aces: number;
+    errors: number;
+    // Aces + fuertes (41 sin ace derivado): saques que sacan al rival de sistema.
+    positive: number;
+}
+export function serveLine(game: StatDoc[], d: DerivedCredits, playerId?: string): ServeLine {
     const serves = ownServes(game, playerId);
+    const aces = serves.filter((s) => isAce(s, d)).length;
+    const strong = serves.filter((s) => aid(s) === "41" && !isAce(s, d)).length;
     return {
         total: serves.length,
-        aces: serves.filter((s) => isAce(s, d)).length,
+        aces,
         errors: serves.filter((s) => SERVE_ERR_IDS.includes(aid(s))).length,
+        positive: aces + strong,
     };
 }
 
-// Peso 0-3 de UN saque. El ace (incluido el derivado, que conserva su grado
-// 39/40/41) pesa 3; el resto, por su grado; el error y un 8 colgado, 0.
-export function serveWeight(s: StatDoc, d: DerivedCredits): number {
-    if (isAce(s, d)) return SERVE_WEIGHT_ACE;
-    switch (aid(s)) {
-        case "39": return SERVE_WEIGHT_WEAK;
-        case "40": return SERVE_WEIGHT_MEDIUM;
-        case "41": return SERVE_WEIGHT_STRONG;
-        default: return 0;
-    }
-}
-
-// Nota de saque 0-3: `(0.5·débil + 1·medio + 2·fuerte + 3·ace) / saques`.
-export function serveMark(game: StatDoc[], d: DerivedCredits, playerId?: string): { mark: number; total: number } {
-    const serves = ownServes(game, playerId);
-    if (!serves.length) return { mark: 0, total: 0 };
-    let sum = 0;
-    for (const s of serves) sum += serveWeight(s, d);
-    return { mark: sum / serves.length, total: serves.length };
-}
+// Pos% (saque) y Pos% (recepción/defensa): `null` si no hay muestra.
+export const posRate = (positive: number, total: number): number | null => (total > 0 ? positive / total : null);
 
 // Desglose de saques de un conjunto ya filtrado (`ownServes`): el ace derivado
 // SALE de los grados (se clasifica una sola vez).
@@ -420,11 +463,9 @@ export interface ServeBreakdown {
     medium: number; // 40
     weak: number; // 39
     errors: number; // 15 / 32
-    mark: number; // 0-3
 }
 export function serveBreakdown(serves: StatDoc[], d: DerivedCredits): ServeBreakdown {
-    const b: ServeBreakdown = { total: serves.length, aces: 0, strong: 0, medium: 0, weak: 0, errors: 0, mark: 0 };
-    let sum = 0;
+    const b: ServeBreakdown = { total: serves.length, aces: 0, strong: 0, medium: 0, weak: 0, errors: 0 };
     for (const s of serves) {
         const id = aid(s);
         if (isAce(s, d)) b.aces++;
@@ -432,10 +473,44 @@ export function serveBreakdown(serves: StatDoc[], d: DerivedCredits): ServeBreak
         else if (id === "40") b.medium++;
         else if (id === "39") b.weak++;
         if (SERVE_ERR_IDS.includes(id)) b.errors++;
-        sum += serveWeight(s, d);
     }
-    b.mark = b.total ? sum / b.total : 0;
     return b;
+}
+
+// EVS (valor esperado del saque), sobre los rallies de saque propio (`server`
+// propio, o el de `playerId`): `P(ace) - P(error) + P(en juego) * (P(gana) -
+// P(pierde))`. Equivale a `2*BP% - 1`; su uso es la DESCOMPOSICION (D8).
+// `pointEnders` = filas de cierre de rally (`to !== 0`, sin admin).
+// Ace = rally ganado cuyo cierre es un 8 o un derivado de un saque; error =
+// cierre propio con id 15/32.
+export interface ServeEVS {
+    rallies: number;
+    evs: number;
+    aceRate: number;
+    errorRate: number;
+    // P(gana el rally | el saque entró y no fue ace).
+    inPlayWin: number;
+}
+export function serveEVS(pointEnders: StatDoc[], d: DerivedCredits, playerId?: string): ServeEVS | null {
+    const rows = pointEnders.filter((s) => !rivalServing(s) && (playerId === undefined || serverIdOf(s) === playerId));
+    const n = rows.length;
+    if (!n) return null;
+    let won = 0;
+    let aces = 0;
+    let errors = 0;
+    for (const s of rows) {
+        if (s.to === 1) {
+            won++;
+            const credit = d.creditedBy.get(s);
+            if (isAce(s, d) || (credit && d.aces.has(credit))) aces++;
+        } else if (!isRival(s) && SERVE_ERR_IDS.includes(aid(s))) errors++;
+    }
+    const inPlay = n - aces - errors;
+    const inPlayWin = inPlay > 0 ? (won - aces) / inPlay : 0;
+    const aceRate = aces / n;
+    const errorRate = errors / n;
+    const evs = aceRate - errorRate + (inPlay / n) * (2 * inPlayWin - 1);
+    return { rallies: n, evs, aceRate, errorRate, inPlayWin };
 }
 
 export interface ServeChart {
@@ -487,12 +562,27 @@ export function wonServingByServer(rawStats: StatDoc[]): Map<string, number> {
     return out;
 }
 
+// Break point por sacadora: rallies con ella al saque (`to !== 0`, no admin,
+// sin servidor rival) y ganados. P-G = `won`, BP% = `won / total`.
+export function breakByServer(rawStats: StatDoc[]): Map<string, WinLoss> {
+    const out = new Map<string, WinLoss>();
+    for (const s of rawStats) {
+        if (s.to === 0 || isAdmin(s) || rivalServing(s)) continue;
+        const id = serverIdOf(s);
+        if (!id) continue;
+        const e = out.get(id) ?? { total: 0, won: 0 };
+        e.total++;
+        if (s.to === 1) e.won++;
+        out.set(id, e);
+    }
+    return out;
+}
+
 // ------------------------------------------------------------------------
 // D. Recepción
 // ------------------------------------------------------------------------
 export interface ReceptionTotals {
     total: number;
-    sum: number;
     perfect: number;
     good: number;
     bad: number;
@@ -500,50 +590,38 @@ export interface ReceptionTotals {
     errors: number;
 }
 
-// Recepción propia (excluye al rival), con el desglose de notas.
+// Recepción propia (excluye al rival), con el desglose por grado.
 export function receptionTotals(stats: StatDoc[], playerId?: string): ReceptionTotals {
-    const r: ReceptionTotals = { total: 0, sum: 0, perfect: 0, good: 0, bad: 0, overpass: 0, errors: 0 };
+    const r: ReceptionTotals = { total: 0, perfect: 0, good: 0, bad: 0, overpass: 0, errors: 0 };
     const own = isOwnOf(playerId);
     for (const s of stats) {
         if (!own(s)) continue;
         const id = aid(s);
-        if (!(id in RECEPTION_VALUES)) continue;
+        if (!RECEPTION_IDS.includes(id)) continue;
         r.total++;
-        r.sum += RECEPTION_VALUES[id];
         if (id === "4") r.perfect++;
         else if (id === "3") r.good++;
         else if (id === "2") r.bad++;
-        else if (id === "1") r.overpass++; // pasada en juego: categoría propia, valor 0.5
+        else if (id === "1") r.overpass++; // pasada en juego: categoría propia
         else r.errors++; // "22" (error)
     }
     return r;
 }
 
-export function receptionMark(r: ReceptionTotals): string {
-    return r.total > 0 ? (r.sum / r.total).toFixed(1) : "0.0";
+// Pos% (# + +) y #% de una línea de recepción/defensa (METRICS §2.3/§2.10).
+// Etiqueta canónica `"62% (31%)"`; `"—"` sin muestra.
+export interface PosLine {
+    total: number;
+    positive: number;
+    perfect: number;
 }
-
-// Misma nota 0-3 (`receptionMark`/`r.sum / r.total`) expresada como
-// porcentaje — paridad de presentación con las apps. El cálculo interno (la
-// media 0-3) no cambia, esto es solo una capa de formato sobre ese número.
-export function receptionMarkPercent(avg: number): string {
-    return Math.round((avg / 3) * 100) + "%";
+export function receptionLine(r: ReceptionTotals): PosLine {
+    return { total: r.total, positive: r.perfect + r.good, perfect: r.perfect };
 }
-
-// % de recepciones "perfectas" (nota 3, id "4") sobre el total de intentos
-// de recepción (ids 1/2/3/4/22). `null` si no hay recepciones — el llamador
-// decide el fallback ("—").
-export function perfectReceptionPercent(r: ReceptionTotals): number | null {
-    return r.total > 0 ? Math.round((r.perfect / r.total) * 100) : null;
+export function posLabel(l: PosLine): string {
+    return l.total > 0 ? `${Math.round((l.positive / l.total) * 100)}% (${Math.round((l.perfect / l.total) * 100)}%)` : "—";
 }
-
-// Etiqueta canónica de nota de recepción "NN% (MM%)" — NN = nota 0-3
-// expresada como % (`receptionMarkPercent`), MM = % de recepciones
-// perfectas (`perfectReceptionPercent`). Paridad con
-// `StatsCalculator.receptionMarkLabel` (app iOS).
-export function receptionMarkLabel(avg: number, perfectPercent: number): string {
-    return `${receptionMarkPercent(avg)} (${perfectPercent}%)`;
-}
+export const receptionPosLabel = (r: ReceptionTotals): string => posLabel(receptionLine(r));
 
 // ------------------------------------------------------------------------
 // E. Ataque (D2/D3): SOLO eficiencia, nunca kill%
@@ -660,6 +738,32 @@ export function digLine(game: StatDoc[], playerId?: string): { total: number; er
     return { total: rows.length, errors: rows.filter((s) => DIG_ERROR_IDS.includes(aid(s))).length };
 }
 
+// Pos% (#%) de defensa (METRICS §2.5): `#` 45, `+` 44, `-` 43, `/` 46, error
+// 23/21/25. SOLO sobre sets que gradúan la defensa (algún 43/45/46 propio en
+// el set): en rejilla toda defensa es 44 sin grado. `null` sin sets
+// graduados o sin muestra. `game` puede mezclar sets (se agrupan por set).
+const DIG_GRADED_IDS = ["43", "45", "46"];
+const DIG_POS_IDS = ["45", "44", "43", "46"];
+export function digPosLine(game: StatDoc[], playerId?: string): PosLine | null {
+    const gradedSets = new Set<string>();
+    const setKey = (s: StatDoc) => String(s?.set?.id ?? s?.set?.number ?? "");
+    for (const s of game) if (!isRival(s) && DIG_GRADED_IDS.includes(aid(s))) gradedSets.add(setKey(s));
+    if (!gradedSets.size) return null;
+    const own = isOwnOf(playerId);
+    const line: PosLine = { total: 0, positive: 0, perfect: 0 };
+    for (const s of game) {
+        if (!own(s) || !gradedSets.has(setKey(s))) continue;
+        const id = aid(s);
+        if (!DIG_POS_IDS.includes(id) && !DIG_ERROR_IDS.includes(id)) continue;
+        line.total++;
+        if (id === "45") {
+            line.perfect++;
+            line.positive++;
+        } else if (id === "44") line.positive++;
+    }
+    return line.total > 0 ? line : null;
+}
+
 // Familia set (42, error 24) + los ataques cuyo `setter` es ella (equipo: los
 // de cualquier colocadora propia), igual que la tabla de colocación.
 export function setLine(game: StatDoc[], playerId?: string): { total: number; errors: number } {
@@ -693,21 +797,27 @@ export interface SkillRatings {
 }
 
 // `null` = sin datos (nunca 0). Sin `playerId` es la valoración del equipo.
-//  saque/recepción = nota/3·100; ataque = (eficiencia+1)/2·100;
-//  bloqueo = (puntos + 0.5·en juego)/total·100;
-//  defensa = defensas sin error/defensas·100; colocación = sin error/total·100.
+//  saque = Pos% de saque; recepción = Pos% de recepción (METRICS §2.7, sin
+//  valor esperado en la web: fallback de Pos%); defensa = Pos% de defensa si
+//  hay sets graduados, si no defensas sin error/defensas; ataque =
+//  (eficiencia+1)/2·100; bloqueo = (puntos + 0.5·en juego)/total·100;
+//  colocación = sin error/total·100.
 export function ratings(game: StatDoc[], d: DerivedCredits, playerId?: string): SkillRatings {
     const r: SkillRatings = { serve: null, receive: null, attack: null, block: null, dig: null, set: null };
-    const serve = serveMark(game, d, playerId);
-    if (serve.total > 0) r.serve = (serve.mark / 3) * 100;
-    const rec = receptionTotals(game, playerId);
-    if (rec.total > 0) r.receive = (rec.sum / rec.total / 3) * 100;
+    const serve = serveLine(game, d, playerId);
+    if (serve.total > 0) r.serve = (serve.positive / serve.total) * 100;
+    const rec = receptionLine(receptionTotals(game, playerId));
+    if (rec.total > 0) r.receive = (rec.positive / rec.total) * 100;
     const atk = attackTotals(game, d, playerId === undefined ? undefined : (s) => playerIdOf(s) === playerId);
     if (atk.attempts > 0) r.attack = ((attackEfficiency(atk) + 1) / 2) * 100;
     const block = blockLine(game, playerId);
     if (block.total > 0) r.block = ((block.points + 0.5 * block.inPlay) / block.total) * 100;
-    const dig = digLine(game, playerId);
-    if (dig.total > 0) r.dig = ((dig.total - dig.errors) / dig.total) * 100;
+    const digPos = digPosLine(game, playerId);
+    if (digPos) r.dig = (digPos.positive / digPos.total) * 100;
+    else {
+        const dig = digLine(game, playerId);
+        if (dig.total > 0) r.dig = ((dig.total - dig.errors) / dig.total) * 100;
+    }
     const set = setLine(game, playerId);
     if (set.total > 0) r.set = ((set.total - set.errors) / set.total) * 100;
     return r;
@@ -882,9 +992,11 @@ export interface RotationRow {
     n: number;
     soWon: number;
     soTotal: number;
+    soModWon: number;
+    soModTotal: number;
     brWon: number;
     brTotal: number;
-    recSum: number;
+    recPositive: number;
     recTotal: number;
     atkKills: number;
     atkErrors: number;
@@ -903,13 +1015,16 @@ export const rotationAttackEfficiency = (r: RotationRow): number =>
 // para que también acote la media de errores "de las rotaciones visibles").
 export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): RotationRow[] {
     const map = new Map<number, RotationRow>();
+    const enders = new Map<number, StatDoc[]>();
     for (const s of gameStats) {
         const r = Number(s?.rotationCount);
         if (!Number.isFinite(r) || r < 1 || r > 6) continue;
         const e =
             map.get(r) ??
-            ({ n: r, soWon: 0, soTotal: 0, brWon: 0, brTotal: 0, recSum: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
+            ({ n: r, soWon: 0, soTotal: 0, soModWon: 0, soModTotal: 0, brWon: 0, brTotal: 0, recPositive: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
         if (s.to !== 0) {
+            if (!enders.has(r)) enders.set(r, []);
+            enders.get(r)!.push(s);
             if (rivalServing(s)) {
                 e.soTotal++;
                 if (s.to === 1) e.soWon++;
@@ -921,8 +1036,8 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         }
         if (!isRival(s)) {
             const id = aid(s);
-            if (id in RECEPTION_VALUES) {
-                e.recSum += RECEPTION_VALUES[id];
+            if (RECEPTION_IDS.includes(id)) {
+                if (id === "4" || id === "3") e.recPositive++;
                 e.recTotal++;
             }
             if (ATTACK_IDS.includes(id)) {
@@ -934,6 +1049,9 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         map.set(r, e);
     }
     for (const e of map.values()) {
+        const mod = modifiedSideOut(enders.get(e.n) ?? []);
+        e.soModWon = mod.won;
+        e.soModTotal = mod.total;
         e.rallies = e.soTotal + e.brTotal;
         e.netDiff = (e.soWon + e.brWon) * 2 - e.rallies;
     }

@@ -22,11 +22,13 @@ import {
     efficiencyLabel,
     isRival,
     ownServes,
-    receptionMarkLabel,
+    breakByServer,
+    digPosLine,
+    posLabel,
+    receptionPosLabel,
     receptionTotals,
     serveBreakdown,
     setLine,
-    wonServingByServer,
     type DerivedCredits,
     type StatDoc,
 } from "./volleyStats";
@@ -34,12 +36,15 @@ import {
 export interface SkillColumn {
     key: string;
     labelKey: string;
+    // Columna de texto (Pos%, P-G (BP%)…): sale de `row.texts[key]`, no de `values`.
+    text?: boolean;
 }
 
 export interface SkillRow {
     id: string;
     name: string;
     values: Record<string, number>;
+    texts?: Record<string, string>;
     mark?: string;
 }
 
@@ -94,9 +99,10 @@ export function attackSkillTable(gameStats: StatDoc[], d: DerivedCredits): Skill
 // ------------------------------------------------------------------------
 // Saque (D1): universo = `ownServes` (ids 8/15/32/39/40/41, agrupado por
 // `server`, sin servidor rival y sin stage K1). Aces con `isAce` (el ace
-// derivado SALE de los grados). Nota = (0.5·débil + 1·medio + 2·fuerte +
-// 3·ace)/saques, errores con peso 0. Última columna (puntos ganados sacando):
-// filas no administrativas con `to == 1` por `server` del array CRUDO.
+// derivado SALE de los grados). Columnas (METRICS §2.2): total · aces · ++ · +
+// · − · err · Pos% ((aces+fuertes)/saques) · P-G (BP%), con P-G = rallies
+// ganados con ella al saque y BP% = P-G / rallies con ella al saque (array
+// CRUDO). Sin nota de saque (D6).
 // ------------------------------------------------------------------------
 export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d: DerivedCredits): SkillTable {
     const columns: SkillColumn[] = [
@@ -106,43 +112,42 @@ export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d:
         { key: "g2", labelKey: "team.col2" },
         { key: "g1", labelKey: "team.col1" },
         { key: "errors", labelKey: "team.colErrors" },
-        { key: "wonServing", labelKey: "team.colWonServing" },
+        { key: "pos", labelKey: "team.colServePos", text: true },
+        { key: "pgbp", labelKey: "team.colPgBp", text: true },
     ];
     const serves = ownServes(gameStats);
-    const won = wonServingByServer(allStatsRaw);
+    const brk = breakByServer(allStatsRaw);
     const names = new Map<string, string>();
     for (const s of serves) {
         const id = String(s.server?.id ?? "");
         if (id && !names.has(id)) names.set(id, s.server?.name || id);
     }
-    const markOf = (mark: number, total: number) => (total ? mark.toFixed(1) : "—");
+    const posOf = (b: { total: number; aces: number; strong: number }) => (b.total ? Math.round(((b.aces + b.strong) / b.total) * 100) + "%" : "—");
+    const pgbpOf = (w: { won: number; total: number } | undefined) => (w && w.total ? `${w.won} (${Math.round((w.won / w.total) * 100)}%)` : "—");
+    const rowOf = (b: ReturnType<typeof serveBreakdown>, w: { won: number; total: number } | undefined) => ({
+        values: { total: b.total, aces: b.aces, g3: b.strong, g2: b.medium, g1: b.weak, errors: b.errors },
+        texts: { pos: posOf(b), pgbp: pgbpOf(w) },
+    });
     const rows: SkillRow[] = [...names.entries()]
-        .map(([id, name]) => {
-            const b = serveBreakdown(ownServes(gameStats, id), d);
-            const values = { total: b.total, aces: b.aces, g3: b.strong, g2: b.medium, g1: b.weak, errors: b.errors, wonServing: won.get(id) ?? 0 };
-            return { id, name, values, mark: markOf(b.mark, b.total) };
-        })
+        .map(([id, name]) => ({ id, name, ...rowOf(serveBreakdown(ownServes(gameStats, id), d), brk.get(id)) }))
         .sort((a, b) => b.values.total - a.values.total);
-    const team = serveBreakdown(serves, d);
     let teamWon = 0;
-    for (const v of won.values()) teamWon += v;
+    let teamRallies = 0;
+    for (const v of brk.values()) {
+        teamWon += v.won;
+        teamRallies += v.total;
+    }
     return {
         columns,
         rows,
-        total: {
-            id: "__total__",
-            name: "",
-            values: { total: team.total, aces: team.aces, g3: team.strong, g2: team.medium, g1: team.weak, errors: team.errors, wonServing: teamWon },
-            mark: markOf(team.mark, team.total),
-        },
-        markLabelKey: "team.markServe03",
+        total: { id: "__total__", name: "", ...rowOf(serveBreakdown(serves, d), { won: teamWon, total: teamRallies }) },
     };
 }
 
 // ------------------------------------------------------------------------
 // Recepción: columnas [total, 3(id4), 2(id3), 1(id2), overpass(id1), errores(id22)].
-// mark = etiqueta canónica "NN% (MM%)" (`receptionMarkLabel`): NN = nota 0-3
-// (# 3, + 2, - 1, overpass 0.5, error 0) como %, MM = % de perfectas.
+// mark = etiqueta canónica Pos% (#%) (`receptionPosLabel`): Pos% = (# + +) /
+// recepciones, #% = # / recepciones.
 // ------------------------------------------------------------------------
 export function receiveSkillTable(gameStats: StatDoc[]): SkillTable {
     const columns: SkillColumn[] = [
@@ -160,7 +165,7 @@ export function receiveSkillTable(gameStats: StatDoc[]): SkillTable {
     }
     const rowOf = (r: ReturnType<typeof receptionTotals>) => ({
         values: { total: r.total, g3: r.perfect, g2: r.good, g1: r.bad, overpass: r.overpass, errors: r.errors },
-        mark: r.total ? receptionMarkLabel(r.sum / r.total, Math.round((r.perfect / r.total) * 100)) : "—",
+        mark: receptionPosLabel(r),
     });
     const rows: SkillRow[] = [...names.entries()]
         .map(([id, name]) => ({ id, name, ...rowOf(receptionTotals(gameStats, id)) }))
@@ -169,7 +174,7 @@ export function receiveSkillTable(gameStats: StatDoc[]): SkillTable {
         columns,
         rows,
         total: { id: "__total__", name: "", ...rowOf(receptionTotals(gameStats)) },
-        markLabelKey: "team.markReceivePct",
+        markLabelKey: "team.posPctMerged",
     };
 }
 
@@ -199,7 +204,9 @@ export function blockSkillTable(gameStats: StatDoc[]): SkillTable {
 
 // ------------------------------------------------------------------------
 // Defensa: columnas [total, errores (DIG_ERROR_IDS: 23, 21 "de quién es" y 25
-// de los históricos de free ball plegados aquí — ver DIG_IDS)]. Sin mark.
+// de los históricos de free ball plegados aquí — ver DIG_IDS)] + mark = Pos% (#%)
+// de defensa SOLO sobre sets que gradúan (`digPosLine`, METRICS §2.5); "—" si
+// no hay sets graduados.
 // ------------------------------------------------------------------------
 export function digSkillTable(gameStats: StatDoc[]): SkillTable {
     const columns: SkillColumn[] = [
@@ -217,10 +224,19 @@ export function digSkillTable(gameStats: StatDoc[]): SkillTable {
         if (DIG_ERROR_IDS.includes(a)) e.errors++;
         entries.set(id, e);
     }
+    const digMark = (id?: string) => {
+        const l = digPosLine(gameStats, id);
+        return l ? posLabel(l) : "—";
+    };
     const rows: SkillRow[] = [...entries.entries()]
-        .map(([id, e]) => ({ id, name: e.name, values: { total: e.total, errors: e.errors } }))
+        .map(([id, e]) => ({ id, name: e.name, values: { total: e.total, errors: e.errors }, mark: digMark(id) }))
         .sort((a, b) => b.values.total - a.values.total);
-    return { columns, rows, total: { id: "__total__", name: "", values: sumRows(rows, ["total", "errors"]) } };
+    return {
+        columns,
+        rows,
+        total: { id: "__total__", name: "", values: sumRows(rows, ["total", "errors"]), mark: digMark() },
+        markLabelKey: "team.posPctMerged",
+    };
 }
 
 // ------------------------------------------------------------------------

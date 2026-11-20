@@ -29,7 +29,16 @@ import {
     rotationBreakdown,
     serveChart,
     serveLine,
-    serveMark,
+    serveEVS,
+    modifiedSideOut,
+    rivalModifiedSideOut,
+    sideOutDifferential,
+    firstBallSideOut,
+    digPosLine,
+    receptionLine,
+    receptionPosLabel,
+    receptionTotals,
+    breakByServer,
     setterConnections,
     sideOutStats,
     unforcedShare,
@@ -87,11 +96,11 @@ describe("derivados (ace / kill) por secuencia", () => {
         expect(d.creditedBy.get(rivalErr)).toBe(serve);
         const chart = serveChart(rows, d);
         expect(chart).toMatchObject({ total: 1, ace: 1, strong: 0 });
-        // Nota: un único ace = 3 (no 2 del grado fuerte).
-        expect(serveMark(rows, d).mark).toBe(3);
+        // Pos%: el ace derivado cuenta como ace (positivo) una sola vez.
+        expect(serveLine(rows, d)).toMatchObject({ aces: 1, positive: 1 });
         const table = serveSkillTable(rows, rows, d);
         expect(table.rows[0].values).toMatchObject({ total: 1, aces: 1, g3: 0, errors: 0 });
-        expect(table.total.mark).toBe("3.0");
+        expect(table.total.texts?.pos).toBe("100%");
     });
 
     it("ataque en juego (6) + error de defensa rival (23) = kill derivado; también con 47 y con ids de kill", () => {
@@ -165,12 +174,23 @@ describe("saque (D1): ids 8,15,32,39,40,41; por server; sin rival; sin K1", () =
         expect(ownServes(rows, "p2")).toHaveLength(1);
     });
     it("errores 15 y 32; aces; % error", () => {
-        expect(serveLine(rows, d)).toEqual({ total: 7, aces: 1, errors: 2 });
+        expect(serveLine(rows, d)).toEqual({ total: 7, aces: 1, errors: 2, positive: 3 });
         expect(serveLine(rows, d, "p1").total).toBe(6);
     });
-    it("nota: 39=0.5, 40=1, 41=2, ace=3, errores 0 en el denominador", () => {
-        // p1: ace 3 + 41 2 + 40 1 + 39 0.5 + 15 0 + 32 0 = 6.5 / 6
-        expect(serveMark(rows, d, "p1").mark).toBeCloseTo(6.5 / 6, 10);
+    it("Pos% = (aces + fuertes) / saques; sin nota de saque", () => {
+        // p1: ace + 41 = 2 positivos de 6
+        expect(serveLine(rows, d, "p1")).toMatchObject({ total: 6, positive: 2 });
+        // vector METRICS-ROUND: 2 aces, 4 fuertes, 3 medios, 1 error (10) -> 60%
+        const v = [
+            ...Array.from({ length: 2 }, () => st("8", { to: 1 })),
+            ...Array.from({ length: 4 }, () => st("41")),
+            ...Array.from({ length: 3 }, () => st("40")),
+            st("15", { to: 2 }),
+        ];
+        const l = serveLine(v, deriveCredits(v));
+        expect(l.total).toBe(10);
+        expect(l.positive / l.total).toBeCloseTo(0.6, 10);
+        expect(serveSkillTable(v, v, deriveCredits(v)).total.texts?.pos).toBe("60%");
     });
     it("tabla: columnas por jugadora y puntos ganados sin filas administrativas", () => {
         const raw = [...rows, st("98", { to: 1 }), st("13", { to: 1 })];
@@ -178,7 +198,12 @@ describe("saque (D1): ids 8,15,32,39,40,41; por server; sin rival; sin K1", () =
         expect(won.get("p1")).toBe(2); // el ace to=1 y el bloqueo to=1; el ajuste 98 no cuenta
         const t = serveSkillTable(game(rows), raw, d);
         const p1 = t.rows.find((r) => r.id === "p1")!;
-        expect(p1.values).toMatchObject({ total: 6, aces: 1, g3: 1, g2: 1, g1: 1, errors: 2, wonServing: 2 });
+        expect(p1.values).toMatchObject({ total: 6, aces: 1, g3: 1, g2: 1, g1: 1, errors: 2 });
+        expect(Object.keys(p1.values)).not.toContain("wonServing");
+        // P-G (BP%): rallies cerrados con ella al saque: ace (ganado), 15 y 32 (perdidos), 13 (ganado)
+        expect(breakByServer(raw).get("p1")).toEqual({ total: 4, won: 2 });
+        expect(p1.texts?.pgbp).toBe("2 (50%)");
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "g2", "g1", "errors", "pos", "pgbp"]);
         expect(t.total.values.total).toBe(7);
     });
     it("donut: errores por detalle Net/Out/otro (32 sin detalle va a otros)", () => {
@@ -355,13 +380,117 @@ describe("errores (D4): ownErrors cuadra con el total y reparte por fundamento",
     });
 });
 
+describe("ronda 2026-11: modSO / diferencial / FBSO", () => {
+    it("modSO: quita de numerador y denominador los rallies cerrados por error de saque rival (15/32)", () => {
+        const rows = [
+            ...Array.from({ length: 4 }, () => rv("9", { to: 1 })), // 4 ganados normales
+            rv("15", { to: 1 }),
+            rv("32", { to: 1 }), // 2 regalos
+            ...Array.from({ length: 4 }, () => rv("9", { to: 2 })),
+        ];
+        expect(sideOutStats(rows)).toEqual({ total: 10, won: 6 });
+        expect(modifiedSideOut(rows)).toEqual({ total: 8, won: 4 });
+        // una fila PROPIA con id 15 (nuestro error de saque) no es un regalo
+        expect(modifiedSideOut([st("15", { to: 2 })])).toEqual({ total: 0, won: 0 });
+    });
+    it("side-out modificado del rival: quita nuestros errores de saque (15/32)", () => {
+        const rows = [
+            ...Array.from({ length: 4 }, () => st("9", { to: 1 })), // ganamos sacando
+            ...Array.from({ length: 4 }, () => rv("6", { to: 2, server: ME })), // rival gana recibiendo
+            st("15", { to: 2 }), st("32", { to: 2 }), // regalos nuestros
+        ];
+        expect(breakStats(rows)).toEqual({ total: 10, won: 4 }); // break crudo
+        expect(rivalModifiedSideOut(rows)).toEqual({ total: 8, won: 4 });
+    });
+    it("modSO por rotación: quita los errores de saque del rival solo en su rotación", () => {
+        const rows = [
+            rv("9", { to: 1, rot: 1 }), rv("22", { to: 1, rot: 1 }), rv("15", { to: 1, rot: 1 }), rv("9", { to: 2, rot: 1 }),
+            rv("9", { to: 1, rot: 2 }), rv("32", { to: 1, rot: 2 }),
+        ];
+        const r = rotationBreakdown(rows, deriveCredits(rows));
+        expect(r[0]).toMatchObject({ n: 1, soTotal: 4, soWon: 3, soModTotal: 3, soModWon: 2 });
+        expect(r[1]).toMatchObject({ n: 2, soTotal: 2, soWon: 2, soModTotal: 1, soModWon: 1 });
+    });
+    it("diferencial = SO% + BP% - 1 en pp con signo", () => {
+        expect(sideOutDifferential({ won: 6, total: 10 }, { won: 9, total: 20 })).toBe(5);
+        expect(sideOutDifferential({ won: 0, total: 0 }, { won: 9, total: 20 })).toBeNull();
+    });
+    it("FBSO: primer ataque tras recepción es kill (derivados incluidos)", () => {
+        const rows = [
+            // 1: recepción + kill -> cuenta, ganado
+            st("4", { stage: 1, server: RIVAL }), st("9", { to: 1, stage: 1, server: RIVAL }),
+            // 2: recepción, ataque en juego, ..., kill -> no es primer balón
+            st("3", { server: RIVAL }), st("6", { server: RIVAL }), st("6", { server: RIVAL }), st("9", { to: 1, server: RIVAL }),
+            // 3: recepción + ataque error -> no
+            st("3", { server: RIVAL }), st("16", { to: 2, server: RIVAL }),
+            // 4: recepción + ataque en juego + error rival derivado -> kill derivado, sí
+            st("2", { server: RIVAL }), st("6", { server: RIVAL }), rv("23", { to: 1 }),
+            // sin recepción propia (ace rival 8) -> no elegible
+            rv("8", { to: 2 }),
+            // saque propio -> no es side-out
+            st("9", { to: 1 }),
+        ];
+        const d = deriveCredits(rows);
+        expect(firstBallSideOut(rows, d)).toEqual({ total: 4, won: 2 });
+    });
+});
+
+describe("recepción y defensa Pos% (#%)", () => {
+    it("recepción: 4 #, 3 +, 2 -, 1 = -> Pos% 70, #% 40", () => {
+        const rows = [
+            ...Array.from({ length: 4 }, () => st("4")),
+            ...Array.from({ length: 3 }, () => st("3")),
+            ...Array.from({ length: 2 }, () => st("2")),
+            st("22", { to: 2 }),
+        ];
+        const r = receptionTotals(rows);
+        expect(receptionLine(r)).toEqual({ total: 10, positive: 7, perfect: 4 });
+        expect(receptionPosLabel(r)).toBe("70% (40%)");
+        expect(receptionPosLabel(receptionTotals([]))).toBe("—");
+    });
+    it("defensa: solo sets graduados; el set en rejilla (solo 44) queda excluido", () => {
+        const rows = [
+            st("45", { set: 1 }), st("44", { set: 1 }), st("43", { set: 1 }), st("23", { set: 1, to: 2 }),
+            st("44", { set: 2 }), st("44", { set: 2 }),
+        ];
+        expect(digPosLine(rows)).toEqual({ total: 4, positive: 2, perfect: 1 });
+        expect(digPosLine([st("44"), st("44")])).toBeNull();
+    });
+});
+
+describe("EVS del saque", () => {
+    it("20 rallies de saque propio, 11 ganados -> EVS 0,10 (= 2·BP - 1); con 2 aces y 3 errores pEnJuego 0,60", () => {
+        const rows: StatDoc[] = [
+            st("8", { to: 1 }), st("8", { to: 1 }), // 2 aces
+            ...Array.from({ length: 3 }, () => st("15", { to: 2 })), // 3 errores
+            ...Array.from({ length: 9 }, () => st("9", { to: 1 })), // 9 ganados en juego
+            ...Array.from({ length: 6 }, () => st("16", { to: 2 })), // 6 perdidos en juego
+        ];
+        const e = serveEVS(rows, deriveCredits(rows))!;
+        expect(e.rallies).toBe(20);
+        expect(e.evs).toBeCloseTo(0.1, 10);
+        expect(e.inPlayWin).toBeCloseTo(0.6, 10);
+        expect(e.aceRate).toBeCloseTo(0.1, 10);
+        expect(e.errorRate).toBeCloseTo(0.15, 10);
+        expect(serveEVS([], deriveCredits([]))).toBeNull();
+    });
+    it("el ace derivado (error de recepción rival) cuenta como ace; por jugadora usa server", () => {
+        const serve = st("41");
+        const rows = [serve, rv("22", { to: 1, server: ME }), st("9", { to: 2, server: ME2 })];
+        const d = deriveCredits(rows);
+        const pe = rows.filter((s) => s.to !== 0);
+        expect(serveEVS(pe, d, "p1")).toMatchObject({ rallies: 1, aceRate: 1, evs: 1 });
+        expect(serveEVS(pe, d, "p2")).toMatchObject({ rallies: 1, evs: -1 });
+    });
+});
+
 describe("valoraciones / radar (D5)", () => {
-    it("saque y recepción = nota/3·100; ataque = (eficiencia+1)/2·100; bloqueo; defensa", () => {
+    it("saque y recepción = Pos%·100; ataque = (eficiencia+1)/2·100; bloqueo; defensa", () => {
         const rows = [
             st("8", { to: 1 }), // ace 3
-            st("40"), // medio 1  -> nota (3+1)/2 = 2 -> 66.67
+            st("40"), // saque Pos% = 1 positivo (ace) de 2 -> 50
             st("4"),
-            st("2"), // recepción (3+1)/2 = 2 -> 66.67
+            st("2"), // recepción Pos% = 1 (#) de 2 -> 50
             st("9", { to: 1 }),
             st("16", { to: 2 }),
             st("6"),
@@ -373,12 +502,12 @@ describe("valoraciones / radar (D5)", () => {
             st("5"),
             st("23", { to: 2 }),
             st("21", { to: 2 }),
-            st("25", { to: 2 }), // defensa: 1 sin error de 4 -> 25
+            st("25", { to: 2 }), // defensa sin sets graduados: 1 sin error de 4 -> 25 (fallback)
         ];
         const d = deriveCredits(rows);
         const r = ratings(rows, d);
-        expect(r.serve).toBeCloseTo(((3 + 1) / 2 / 3) * 100, 10);
-        expect(r.receive).toBeCloseTo((2 / 3) * 100, 10);
+        expect(r.serve).toBeCloseTo(50, 10);
+        expect(r.receive).toBeCloseTo(50, 10);
         expect(r.attack).toBeCloseTo(62.5, 10);
         expect(r.block).toBeCloseTo(50, 10);
         expect(r.dig).toBeCloseTo(25, 10);
