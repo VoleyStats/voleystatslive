@@ -5,20 +5,15 @@ import {
     persistentLocalCache,
     persistentMultipleTabManager,
 } from "firebase/firestore";
+import { FIREBASE_CONFIG } from "./firebaseConfig";
 
 // Este módulo solo lo importan las páginas lazy que leen Firestore, de modo
 // que Firebase queda fuera del chunk inicial. Los composables de vuefire
 // (useDocument, etc.) encuentran la app por defecto vía getApp(), así que no
 // hace falta instalar el plugin VueFire en main.ts.
-export const firebaseApp = initializeApp({
-    apiKey: import.meta.env.VITE_API_KEY,
-    authDomain: import.meta.env.VITE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_PROJECT_ID,
-    storageBucket: import.meta.env.VITE_STORAGE_BUCKET,
-    messagingSenderId: import.meta.env.VITE_MESSAGING_SENDER_ID,
-    appId: import.meta.env.VITE_APP_ID,
-    measurementId: import.meta.env.VITE_MEASUREMENT_ID
-})
+// El overlay de OBS/PRISM NO usa este módulo: tiene su propia instancia con
+// caché en memoria (`overlayFirestore.ts`).
+export const firebaseApp = initializeApp(FIREBASE_CONFIG)
 
 // Caché local persistente (IndexedDB) con soporte multi-pestaña: toda lectura
 // (getDoc/getDocs/onSnapshot, incluida la página de partido en directo) sirve

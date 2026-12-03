@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
+import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore"
-import { useDocument } from "vuefire"
-import { db } from "../firebase"
+import { collection, doc, getDocs, onSnapshot, query, where, type DocumentData, type Unsubscribe } from "firebase/firestore"
+import { overlayDb } from "../overlayFirestore"
 import { ADMIN_IDS, aid, deriveCredits, overlaySetsWon, pointsOrigin, rivalServing, sortChronological } from "../utils/volleyStats"
 import TeamCrest from "../components/TeamCrest.vue"
 import { safeLogoUrl } from "../utils/teamLogo"
-// Everything the scoreboard needs already lives on the match doc: the app
-// rewrites `sets_scoreboard` (per-set scores, current set included) on every
-// point, plus `sets_us`/`sets_them`/`current_set`. So we subscribe only to
-// `live_matches/{code}` — no need to read the (potentially huge) stats
-// subcollection. Shapes live in `src/interfaces/firestore.ts`; the remote
+// The score itself lives on the match doc: the app rewrites `sets_scoreboard`
+// (per-set scores, current set included) on every point, plus
+// `sets_us`/`sets_them`/`current_set`. The `stats` subcollection is read too,
+// but ONLY the current set (serve indicator, timeout/substitution banners,
+// set-end stats) — see "Lightweight data layer" below for why (PRISM on a
+// phone, 2026-12). Shapes live in `src/interfaces/firestore.ts`; the remote
 // placement config (`teams/{team.id}.overlay`: `pos`/`scale`/`banners`/`logos`/`lang`)
 // mirrors the URL params below and, once published, takes priority over them —
 // see the priority cascade (session > remote > URL > default) further down.
@@ -43,9 +43,130 @@ const demoOn = computed<boolean>({
     },
 })
 
-const liveMatch = useDocument<LiveMatch>(
-    computed(() => (code && !demo.value ? doc(db, "live_matches", code) : null))
-)
+// --- Lightweight data layer (2026-12). The overlay runs inside PRISM's web
+// widget on a PHONE that is encoding and uploading the video at the same time.
+// It used to listen to the WHOLE `stats` subcollection (~840 docs / ~1.8 MB
+// for a 4-set match) on a persistent IndexedDB cache, so every widget reload
+// or network reconnect re-downloaded and re-processed all of it while the
+// uplink was busy — the scoreboard flickered from the first point and vanished
+// mid-match. Now:
+//  1. own Firestore instance, memory-only cache (`overlayFirestore.ts`);
+//  2. `stats` is read per set (`set.number == current_set`): a reload costs
+//     one set, not the match. Finished sets stay in memory; at match end only
+//     the sets this page never saw are fetched once (`getDocs`);
+//  3. the last good match doc is KEPT: a transient error / empty snapshot never
+//     hides the scoreboard (`ready` used to go false and blank the overlay);
+//  4. every listener has an error callback and re-subscribes with backoff
+//     (before, an error killed the listener silently: frozen scoreboard);
+//  5. stats are stored slim (no `rotation`/`setter`, ~60% of each doc) in a
+//     `shallowRef`, so Vue doesn't deep-proxy hundreds of objects per point;
+//  6. `?debug` draws a one-line health readout (snapshots, reconnects, docs,
+//     seconds since last data) — the only way to see inside PRISM's WebView.
+const RETRY_MS = [2000, 5000, 15000, 30000]
+
+const health = reactive({
+    docSnaps: 0,
+    statSnaps: 0,
+    statDocs: 0,
+    sets: "" as string,
+    retries: 0,
+    errors: 0,
+    lastError: "",
+    fromCache: false,
+    lastDataAt: 0,
+})
+
+// `?debug`: one-line readout of the above, ticking once a second (and only
+// then — no timer at all without the param).
+const isDebug = computed(() => route.query.debug !== undefined)
+const debugNow = ref(Date.now())
+let debugTimer: ReturnType<typeof setInterval> | null = null
+if (isDebug.value) debugTimer = setInterval(() => (debugNow.value = Date.now()), 1000)
+const debugLine = computed(() => {
+    const ago = health.lastDataAt ? `${Math.round((debugNow.value - health.lastDataAt) / 1000)}s` : "—"
+    const net = typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : health.fromCache ? "cache" : "online"
+    return [
+        net,
+        `doc ${health.docSnaps}`,
+        `stats ${health.statSnaps} (${health.statDocs} docs, sets ${health.sets || "—"})`,
+        `último dato ${ago}`,
+        `reintentos ${health.retries}`,
+        health.lastError ? `err ${health.lastError}` : "",
+    ]
+        .filter(Boolean)
+        .join(" · ")
+})
+
+// Keeps a Firestore listener alive: on a terminal error (permission,
+// resource-exhausted, internal...) the SDK closes the listener for good, so
+// this reopens it after a growing delay. Plain network drops are handled by
+// the SDK itself and never reach `onError`. `open` receives the callbacks to
+// wire into its `onSnapshot`; `onOk` resets the backoff.
+function keepListening(
+    name: string,
+    open: (onOk: () => void, onError: (e: unknown) => void) => Unsubscribe
+): () => void {
+    let unsub: Unsubscribe | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let attempt = 0
+    let stopped = false
+    const start = () => {
+        timer = null
+        unsub = open(
+            () => {
+                attempt = 0
+            },
+            (e) => {
+                health.errors++
+                health.lastError = `${name}: ${(e as { code?: string })?.code ?? String(e)}`
+                unsub?.()
+                unsub = null
+                if (stopped) return
+                health.retries++
+                timer = setTimeout(start, RETRY_MS[Math.min(attempt++, RETRY_MS.length - 1)])
+            }
+        )
+    }
+    start()
+    return () => {
+        stopped = true
+        if (timer) clearTimeout(timer)
+        unsub?.()
+        unsub = null
+    }
+}
+
+// Last GOOD match doc. Never reset by an error or a "doesn't exist" snapshot
+// mid-broadcast: showing the last known score beats a blank overlay.
+const liveMatch = shallowRef<LiveMatch | null>(null)
+let stopMatchListener: (() => void) | null = null
+function startMatchListener() {
+    if (stopMatchListener || !code || demo.value) return
+    const matchRef = doc(overlayDb(), "live_matches", code)
+    stopMatchListener = keepListening("match", (onOk, onError) =>
+        onSnapshot(
+            matchRef,
+            { includeMetadataChanges: true },
+            (snap) => {
+                onOk()
+                health.fromCache = snap.metadata.fromCache
+                if (!snap.exists()) return
+                // Metadata-only snapshots (online <-> offline) carry the same
+                // data: don't churn every computed for them.
+                if (snap.metadata.fromCache && liveMatch.value) return
+                liveMatch.value = snap.data() as LiveMatch
+                health.docSnaps++
+                health.lastDataAt = Date.now()
+            },
+            onError
+        )
+    )
+}
+function stopMatchListenerNow() {
+    stopMatchListener?.()
+    stopMatchListener = null
+}
+
 const demoData = computed<LiveMatch | null>(() => {
     if (!demo.value) return null
     const between = demo.value === "between"
@@ -447,7 +568,10 @@ const headline = computed(() => t("overlay.setEnd", { n: currentSet.value }))
 // Same query shape as GeneralStats.vue. Skipped entirely in demo mode (no
 // Firestore needed) — see startStatsSubscription/stopStatsSubscription below,
 // which (re)start it reactively as the setup panel's demo toggle flips.
-const allStats = ref<any[]>([])
+// Every stat this page knows, chronological (set, then `order`). A
+// `shallowRef`: the array is replaced wholesale, its items are never proxied.
+// Built from `statsBySet` (real data) or the demo samples.
+const allStats = shallowRef<any[]>([])
 
 interface BannerItem {
     id: number
@@ -618,40 +742,136 @@ watch(
         stopTeamSubscription()
         if (!id) return
         subscribedTeamId = id
-        teamUnsub = onSnapshot(doc(db, "teams", id), (snap) => {
-            remoteOverlay.value = (snap.data() as { overlay?: RemoteOverlay } | undefined)?.overlay ?? null
-        })
+        const teamRef = doc(overlayDb(), "teams", id)
+        teamUnsub = keepListening("team", (onOk, onError) =>
+            onSnapshot(
+                teamRef,
+                (snap) => {
+                    onOk()
+                    remoteOverlay.value = (snap.data() as { overlay?: RemoteOverlay } | undefined)?.overlay ?? null
+                },
+                onError
+            )
+        )
     },
     { immediate: true }
 )
 
-let statsUnsub: (() => void) | null = null
+// --- Stats, one set at a time (see "Lightweight data layer" above). Only the
+// CURRENT set is listened to; when `current_set` moves on, the finished set's
+// rows stay in `statsBySet` and the listener moves to the new set. Single
+// equality filter on `set.number` = Firestore's automatic single-field index,
+// no composite index to deploy; ordering is done here (`order` restarts at 0
+// in every set).
+const statsBySet = new Map<number, any[]>()
+// Doc ids already seen by this page: a doc is a LIVE event (banner) only the
+// first time it shows up after the page had its first stats snapshot — so the
+// initial load, a re-subscription after an error and a set switch never replay
+// old timeouts/substitutions as if they had just happened.
+const seenStatIds = new Set<string>()
+let statsPrimed = false
+let stopStatsListener: (() => void) | null = null
+let listenedSet: number | null = null
 
-function startStatsSubscription() {
-    if (statsUnsub || !code || demo.value) return
-    let firstSnapshot = true
-    const statsQuery = query(collection(db, "live_matches", code, "stats"), orderBy("order"))
-    statsUnsub = onSnapshot(statsQuery, (snap) => {
-        allStats.value = sortChronological(snap.docs.map((d) => d.data()))
-        // The first snapshot replays the whole match history — never
-        // treat those as "live" events, only real additions afterwards.
-        if (firstSnapshot) {
-            firstSnapshot = false
-            return
-        }
-        for (const change of snap.docChanges()) {
-            if (change.type === "added") handleLiveStat(change.doc.data())
-        }
-    })
+// The heavy, unused parts of a stat (`rotation` = the six players on court,
+// `setter`) are ~60% of each doc. Nothing in the overlay reads them.
+function slimStat(d: DocumentData): any {
+    const { rotation: _rotation, setter: _setter, ...rest } = d
+    return rest
+}
+function byOrder(a: any, b: any): number {
+    return (Number(a?.order) || 0) - (Number(b?.order) || 0)
+}
+function rebuildAllStats() {
+    const sets = [...statsBySet.keys()].sort((a, b) => a - b)
+    allStats.value = sets.flatMap((n) => statsBySet.get(n) ?? [])
+    health.statDocs = allStats.value.length
+    health.sets = sets.join(",")
+}
+
+function listenToSet(n: number) {
+    if (listenedSet === n && stopStatsListener) return
+    stopStatsListener?.()
+    listenedSet = n
+    const q = query(collection(overlayDb(), "live_matches", code, "stats"), where("set.number", "==", n))
+    stopStatsListener = keepListening("stats", (onOk, onError) =>
+        onSnapshot(
+            q,
+            (snap) => {
+                onOk()
+                health.statSnaps++
+                health.lastDataAt = Date.now()
+                statsBySet.set(n, snap.docs.map((d) => slimStat(d.data())).sort(byOrder))
+                rebuildAllStats()
+                const fresh: any[] = []
+                for (const change of snap.docChanges()) {
+                    if (change.type !== "added" || seenStatIds.has(change.doc.id)) continue
+                    seenStatIds.add(change.doc.id)
+                    if (statsPrimed) fresh.push(change.doc.data())
+                }
+                statsPrimed = true
+                fresh.sort(byOrder).forEach(handleLiveStat)
+            },
+            onError
+        )
+    )
 }
 function stopStatsSubscription() {
-    statsUnsub?.()
-    statsUnsub = null
+    stopStatsListener?.()
+    stopStatsListener = null
+    listenedSet = null
+    statsBySet.clear()
+    seenStatIds.clear()
+    statsPrimed = false
     allStats.value = []
     bannerQueue.value = []
     activeBanner.value = null
     clearBannerTimer()
 }
+// Follows `current_set` (only once the match doc has arrived).
+watch(
+    () => (demo.value || !liveMatch.value ? null : currentSet.value),
+    (n) => {
+        if (n != null) listenToSet(n)
+    },
+    { immediate: true }
+)
+
+// Match over: the whole-match stats panel needs every set, but this page may
+// have been opened (or reloaded) mid-match and only holds the sets it lived
+// through. Fetch the missing ones ONCE — the broadcast is ending, and a set
+// already in memory is never downloaded again.
+let backfillRunning = false
+async function backfillMissingSets() {
+    if (backfillRunning || demo.value || !code) return
+    const played = scoreboard.value.filter((s) => s.score_us + s.score_them > 0).map((s) => s.number)
+    const missing = played.filter((n) => !statsBySet.has(n))
+    if (!missing.length) return
+    backfillRunning = true
+    try {
+        const col = collection(overlayDb(), "live_matches", code, "stats")
+        const results = await Promise.all(missing.map((n) => getDocs(query(col, where("set.number", "==", n)))))
+        if (demo.value) return
+        results.forEach((snap, i) => {
+            if (statsBySet.has(missing[i])) return
+            snap.docs.forEach((d) => seenStatIds.add(d.id))
+            statsBySet.set(missing[i], snap.docs.map((d) => slimStat(d.data())).sort(byOrder))
+        })
+        rebuildAllStats()
+    } catch (e) {
+        health.errors++
+        health.lastError = `backfill: ${(e as { code?: string })?.code ?? String(e)}`
+    } finally {
+        backfillRunning = false
+    }
+}
+watch(
+    () => matchOver.value && !demo.value,
+    (over) => {
+        if (over) void backfillMissingSets()
+    },
+    { immediate: true }
+)
 
 // --- Set stats block (expanded panel): both teams row against row, like a
 // broadcast "set statistics" card (owner, 2026-10-24). The numbers come from
@@ -800,7 +1020,7 @@ onMounted(() => {
     document.body.style.background = "transparent"
     document.documentElement.style.colorScheme = "normal"
 
-    startStatsSubscription()
+    startMatchListener()
     window.addEventListener("resize", onResize)
 
     if (!isSetup.value && !hasAnyQueryParam.value) {
@@ -809,9 +1029,14 @@ onMounted(() => {
 })
 // Lets the setup panel's demo toggle switch live between the real Firestore
 // stream and the mock data without a page reload.
+// (The stats listener follows on its own: its watch reads `demo` too.)
 watch(demo, (isDemo) => {
-    if (isDemo) stopStatsSubscription()
-    else startStatsSubscription()
+    if (isDemo) {
+        stopStatsSubscription()
+        stopMatchListenerNow()
+    } else {
+        startMatchListener()
+    }
 })
 watch(
     demo,
@@ -825,7 +1050,9 @@ onUnmounted(() => {
     document.body.style.background = ""
     document.documentElement.style.colorScheme = ""
     stopStatsSubscription()
+    stopMatchListenerNow()
     stopTeamSubscription()
+    if (debugTimer) clearInterval(debugTimer)
     if (demoBannerTimer) clearInterval(demoBannerTimer)
     window.removeEventListener("mousemove", armSetupHint)
     window.removeEventListener("resize", onResize)
@@ -837,6 +1064,7 @@ onUnmounted(() => {
 <template>
     <div class="overlay-root" :class="{ 'is-setup': isSetup }">
         <div v-if="isSetup" class="setup-checkerboard"></div>
+        <div v-if="isDebug" class="debug-line">{{ debugLine }}</div>
 
         <template v-if="ready">
             <Transition name="sb" mode="out-in">
@@ -1153,6 +1381,23 @@ onUnmounted(() => {
         linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.06) 75%);
     background-size: 24px 24px;
     background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+/* `?debug` only: diagnostics strip, top-left, above everything. Opaque so it
+   reads on any video behind it. */
+.debug-line {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    z-index: 100;
+    max-width: calc(100% - 8px);
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.8);
+    color: #d7f75b;
+    font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .setup-empty-hint {
     position: absolute;
