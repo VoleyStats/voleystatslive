@@ -11,6 +11,9 @@ export interface YTPlayer {
     loadVideoById(opts: { videoId: string; startSeconds?: number }): void;
     cueVideoById(opts: { videoId: string; startSeconds?: number }): void;
     getVideoData(): { video_id?: string; isLive?: boolean };
+    mute(): void;
+    unMute(): void;
+    setPlaybackRate(rate: number): void;
     destroy(): void;
 }
 

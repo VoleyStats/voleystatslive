@@ -121,3 +121,24 @@ export interface MatchVideo {
     points: Record<string, VideoClip>;
     updated_at?: number;
 }
+
+/**
+ * `montages/{id}` — escrito por las apps al "Compartir enlace" de un montaje
+ * (`../VoleyStatsApp/VIDEO.md` §8.4). Lectura pública por id; solo clips de YouTube.
+ */
+export interface MontageClip {
+    /** videoId de YouTube. */
+    v: string;
+    /** Segundos de vídeo (décimas). */
+    start: number;
+    end: number;
+    label: string;
+    note: string;
+}
+export interface Montage {
+    owner?: string;
+    title: string;
+    team: { name: string; color: string; logo_url?: string | null };
+    clips: MontageClip[];
+    updated_at?: number;
+}

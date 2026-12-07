@@ -78,6 +78,15 @@ const routes = [
     meta: { seo: 'course', noindex: true },
   },
   {
+    // Montaje de clips de vídeo compartido desde la app (`montages/{id}`,
+    // VIDEO.md §8.4). Enlace-capacidad, como /stats/:id: noindex, sin sitemap
+    // ni prerender. Gemelo `/en/montaje/:id` automático (el slug no se traduce).
+    path: '/montaje/:id',
+    name: 'montage',
+    component: () => import('./pages/Montage.vue'),
+    meta: { noindex: true },
+  },
+  {
     path: '/stats/:id',
     name: 'parentStats',
     children: [
