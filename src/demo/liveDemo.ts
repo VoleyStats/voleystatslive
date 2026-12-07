@@ -248,7 +248,7 @@ function playRally(e: Engine, weWin: boolean, forced?: { who: string | null; id:
 }
 
 // Historial: rellena un set entero (o parcial) hasta el marcador del plan.
-function buildSet(e: Engine, plan: SetPlan) {
+function buildSet(e: Engine, plan: SetPlan, current = 3) {
     e.setNumber = plan.number;
     e.order = 0; e.us = 0; e.them = 0;
     e.weServe = plan.weOpenServing;
@@ -258,7 +258,7 @@ function buildSet(e: Engine, plan: SetPlan) {
     const tokens: boolean[] = [
         ...Array(plan.us).fill(true), ...Array(plan.them).fill(false),
     ];
-    const closed = plan.number < 3;
+    const closed = plan.number < current;
     const last = closed ? (plan.us > plan.them) : null;
     if (last !== null) tokens.splice(tokens.lastIndexOf(last), 1);
     // Barajado con rachas (hipergeométrico simple).
@@ -282,12 +282,41 @@ function buildSet(e: Engine, plan: SetPlan) {
     }
 }
 
+// Estado de arranque configurable por URL, para casar la web con lo que se graba en
+// la tablet: `?set=4&sets=2-1&marcador=0-0` (set en juego, sets ganados nosotros-rival,
+// marcador del set en juego). Sin parámetros: set 3, 1-1, 18-16 (PLAN).
+function planFromQuery(): SetPlan[] {
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    const set = Number(q?.get("set"));
+    if (!q || !set || set < 1 || set > N_SETS) return PLAN;
+    const [su, st] = (q.get("sets") ?? "").split("-").map(Number);
+    const [mu, mt] = (q.get("marcador") ?? "0-0").split("-").map(Number);
+    const wins = Math.max(0, su || 0), losses = Math.max(0, st || 0);
+    if (wins + losses !== set - 1 || wins > 2 || losses > 2) return PLAN;
+    // Sets cerrados alternando resultados plausibles; el último cerrado, ganado si se puede.
+    const order: boolean[] = [];
+    for (let w = wins, l = losses; w + l > 0;) {
+        const weWin = l === 0 || (w > 0 && order.length % 2 === 0);
+        order.push(weWin); if (weWin) w--; else l--;
+    }
+    const scoresWin = [[25, 21], [25, 23], [26, 24]], scoresLose = [[20, 25], [23, 25]];
+    const lineup = PLAN[0].lineup;
+    const plans: SetPlan[] = order.map((weWin, i) => {
+        const [a, b] = weWin ? scoresWin[i % 3] : scoresLose[i % 2];
+        return { number: i + 1, us: a, them: b, weOpenServing: i % 2 === 0, lineup };
+    });
+    plans.push({ number: set, us: mu || 0, them: mt || 0, weOpenServing: true, lineup: PLAN[2].lineup });
+    return plans;
+}
+
 export function buildInitialState(): Engine {
     const e = createEngine();
     const finished: Json[] = [];
-    for (const plan of PLAN) {
-        buildSet(e, plan);
-        if (plan.number < 3) {
+    const plansIn = planFromQuery();
+    const current = plansIn[plansIn.length - 1].number;
+    for (const plan of plansIn) {
+        buildSet(e, plan, current);
+        if (plan.number < current) {
             // Cierra el set: sets_us/sets_them solo cuentan los previos al `current_set`.
             const sets_us = plan.us > plan.them ? (e.match.sets_us as number) + 1 : (e.match.sets_us as number);
             const sets_them = plan.us < plan.them ? (e.match.sets_them as number) + 1 : (e.match.sets_them as number);
@@ -295,7 +324,7 @@ export function buildInitialState(): Engine {
             finished.push({ number: plan.number });
         }
     }
-    e.match = { ...e.match, current_set: 3, set_closed: false };
+    e.match = { ...e.match, current_set: current, set_closed: false };
     return e;
 }
 

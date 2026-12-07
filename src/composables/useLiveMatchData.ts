@@ -2,7 +2,7 @@
 // `live_matches/{id}` (`match`) y su subcolección `stats` (`baseStats`). Es la
 // única costura entre `GeneralStats.vue` y Firestore.
 //
-// Modo demo (`/stats/demo?demo=live`): las mismas dos refs pero alimentadas por
+// Modo demo (`/stats/demo?demo=live` o `/stats/DEMO`): las mismas dos refs pero alimentadas por
 // un mock en memoria (`src/demo/liveDemo.ts`) — cero lecturas ni listeners.
 import { onUnmounted, reactive, watch, type Ref } from "vue";
 import { useRoute } from "vue-router";
@@ -19,7 +19,10 @@ export interface LiveMatchData {
 
 export function useLiveMatchData(id: string): LiveMatchData {
     const route = useRoute();
-    if (id === "demo" && route.query.demo === "live") return useDemoSource();
+    // `/stats/DEMO` es la URL del QR que enseña la app en modo grabación
+    // (`-grabacion.directoSimulado`): quien lo escanee desde un vídeo ve la demo.
+    // Ningún código real es "DEMO" (son IDs de Firestore de 20 caracteres).
+    if ((id === "demo" && route.query.demo === "live") || id === "DEMO") return useDemoSource();
 
     const match = useDocument(doc(db, "live_matches", id));
     const baseStats = reactive({ data: [] as any[], loaded: false });
