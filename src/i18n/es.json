@@ -443,6 +443,19 @@
       "downhit": "Free"
     }
   },
+  "video": {
+    "title": "Vídeo",
+    "liveBadge": "Directo",
+    "sourceLive": "Directo {n}",
+    "sourceVideo": "Vídeo {n}",
+    "play": "Reproducir vídeo",
+    "playPoint": "Ver este punto en el vídeo",
+    "chain": "Encadenar puntos",
+    "goLive": "Ir al directo",
+    "noDvr": "No se ha podido retroceder: este directo no permite volver atrás. Verás el punto cuando se publique la grabación.",
+    "embedError": "YouTube no permite reproducir este vídeo aquí.",
+    "openYoutube": "Abrir en YouTube"
+  },
   "players": {
     "emptyTitle": "Sin datos de jugadoras",
     "emptyMessage": "Cuando haya acciones registradas, aquí aparecerán las estadísticas individuales.",

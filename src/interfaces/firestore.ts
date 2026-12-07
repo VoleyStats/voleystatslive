@@ -96,3 +96,28 @@ export interface TeamDoc {
     matches?: TeamMatchIndexEntry[];
     overlay?: TeamOverlayConfig;
 }
+
+/**
+ * `live_matches/{code}.video` — aditivo, escrito por las apps (ver
+ * `../VoleyStatsApp/VIDEO.md` §4). Ausente = el partido no tiene vídeo y la
+ * web no pinta nada. Solo fuentes de YouTube.
+ */
+export interface VideoClip {
+    /** Índice en `video.sources`. */
+    s: number;
+    /** Segundos de vídeo (décimas). */
+    start: number;
+    end: number;
+}
+export interface VideoSource {
+    provider: "youtube";
+    id: string;
+    /** La fuente era un directo (solo cambia el texto). */
+    live: boolean;
+}
+export interface MatchVideo {
+    sources: VideoSource[];
+    /** Clave = id del stat terminal (`to` 1/2) del punto. */
+    points: Record<string, VideoClip>;
+    updated_at?: number;
+}

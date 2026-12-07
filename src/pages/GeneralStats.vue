@@ -14,8 +14,11 @@
          rompería el `flex flex-col gap-4` de esta misma section. -->
     <section
         v-else
-        class="min-h-screen px-4 pb-24 flex flex-col gap-4 items-center max-w-3xl mx-auto"
-        :class="{ 'vsl-fade-in': baseStats.loaded }"
+        class="min-h-screen px-4 pb-24 flex flex-col gap-4 items-center mx-auto"
+        :class="[
+            baseStats.loaded ? 'vsl-fade-in' : '',
+            video && activeTab === 'pointByPoint' ? 'max-w-3xl lg:max-w-5xl' : 'max-w-3xl',
+        ]"
     >
         <!-- ============ CARGANDO: SKELETON ============ -->
         <template v-if="!baseStats.loaded">
@@ -357,6 +360,19 @@
 
             <!-- ============ 6. PUNTO A PUNTO ============ -->
             <template v-else-if="activeTab === 'pointByPoint'">
+                <!-- Con vídeo (campo `video` del doc, ver VIDEO.md): reproductor +
+                     lista lado a lado en tablet apaisada (lg), apilados en móvil.
+                     Sin `video` el wrapper no cambia nada. -->
+                <div class="w-full grid gap-4" :class="video ? 'lg:grid-cols-2 lg:items-start' : ''">
+                <VideoPanel
+                    v-if="video"
+                    ref="videoPanel"
+                    class="lg:sticky lg:top-4"
+                    :video="video"
+                    :match-live="!matchOver"
+                    :queue="clipQueue"
+                    @playing="playingId = $event"
+                />
                 <article class="card w-full p-4">
                     <p class="text-sm font-semibold mb-3">{{ $t('stats.pointByPoint') }}</p>
                     <!-- El timeline va invertido (lo nuevo arriba, ver `timeline`)
@@ -373,19 +389,30 @@
                         tag="ul"
                         name="tl"
                         class="space-y-1.5 max-h-96 overflow-y-auto pr-1"
+                        :class="video ? 'lg:max-h-[28rem]' : ''"
                     >
                         <li
                             v-for="p in timeline"
                             :key="p.key"
                             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm"
-                            :class="p.ours ? 'bg-brand-500/10' : 'bg-white/[0.03]'"
+                            :class="[p.ours ? 'bg-brand-500/10' : 'bg-white/[0.03]', playingId === p.key ? 'ring-1 ring-volt-400/60' : '']"
                         >
                             <span class="shrink-0 font-display font-semibold tabular-nums w-14">{{ p.score }}</span>
                             <span class="h-2 w-2 shrink-0 rounded-full" :class="p.ours ? 'bg-brand-400' : 'bg-red-400'"></span>
                             <span class="text-slate-300 truncate">{{ p.label }}</span>
+                            <button
+                                v-if="p.hasClip"
+                                type="button"
+                                class="ml-auto shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-volt-400 hover:bg-white/10"
+                                :aria-label="$t('video.playPoint')"
+                                @click="videoPanel?.playPoint(p.key)"
+                            >
+                                <i class="bi bi-play-fill"></i>
+                            </button>
                         </li>
                     </TransitionGroup>
                 </article>
+                </div>
 
                 <article class="card w-full p-4">
                     <p class="text-sm font-semibold mb-1">{{ $t('stats.momentum') }}</p>
@@ -412,6 +439,8 @@ import { CHART_ANIMATIONS_OFF } from "../utils/chartMotion";
 
 const { t, te, locale } = useI18n();
 import EmptyState from "../components/EmptyState.vue";
+import VideoPanel from "../components/VideoPanel.vue";
+import type { MatchVideo } from "../interfaces/firestore";
 import TeamCrest from "../components/TeamCrest.vue";
 import SkeletonCard from "../components/SkeletonCard.vue";
 import SkeletonChart from "../components/SkeletonChart.vue";
@@ -699,9 +728,38 @@ const timeline = computed(() =>
             score: `${s.score_us}-${s.score_them}`,
             ours: s.to === 1,
             label: who ? `${label} · ${who}` : label,
+            hasClip: !!s.id && clipIds.value.has(s.id),
         };
     })
 );
+
+// ------------------------------------------------------------------ vídeo
+// Campo aditivo `video` del doc del partido (VIDEO.md §4). Ausente o mal
+// formado = sin UI. Las claves de `video.points` son ids de stat terminal, que
+// son los mismos `s.id` de los puntos del timeline.
+const video = computed<MatchVideo | null>(() => {
+    const v = match.value?.video;
+    if (!v || !Array.isArray(v.sources) || !v.sources.length || typeof v.points !== "object" || !v.points) return null;
+    const sources = v.sources.filter((x: any) => x?.provider === "youtube" && typeof x.id === "string" && x.id);
+    // Si alguna fuente se filtrara, los índices `s` dejarían de cuadrar: se descarta todo.
+    if (sources.length !== v.sources.length) return null;
+    return v as MatchVideo;
+});
+const clipIds = computed(() => {
+    const ids = new Set<string>();
+    const v = video.value;
+    if (!v) return ids;
+    for (const [id, c] of Object.entries(v.points)) {
+        if (c && v.sources[c.s] && Number.isFinite(c.start) && Number.isFinite(c.end) && c.end > c.start) ids.add(id);
+    }
+    return ids;
+});
+// Orden cronológico de los clips visibles (set elegido) para "encadenar".
+const clipQueue = computed(() =>
+    pointEnders.value.map((s) => s.id as string | undefined).filter((id): id is string => !!id && clipIds.value.has(id))
+);
+const videoPanel = ref<InstanceType<typeof VideoPanel> | null>(null);
+const playingId = ref<string | null>(null);
 
 // ------------------------------------------------------------------ origen de puntos
 // Fórmula compartida con Overlay.vue — ver `pointsOrigin` en volleyStats.ts.

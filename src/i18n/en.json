@@ -443,6 +443,19 @@
       "downhit": "Free"
     }
   },
+  "video": {
+    "title": "Video",
+    "liveBadge": "Live",
+    "sourceLive": "Live {n}",
+    "sourceVideo": "Video {n}",
+    "play": "Play video",
+    "playPoint": "Watch this point in the video",
+    "chain": "Chain points",
+    "goLive": "Go to live",
+    "noDvr": "Couldn't rewind: this live stream doesn't allow going back. You'll be able to watch the point once the recording is published.",
+    "embedError": "YouTube doesn't allow playing this video here.",
+    "openYoutube": "Open on YouTube"
+  },
   "players": {
     "emptyTitle": "No player data",
     "emptyMessage": "Once actions are logged, individual statistics will appear here.",
