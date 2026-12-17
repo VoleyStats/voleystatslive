@@ -108,6 +108,11 @@ export interface VideoClip {
     /** Segundos de vídeo (décimas). */
     start: number;
     end: number;
+    /**
+     * Clip «Solo juego» `[start, end]` (VIDEO.md §11.4/§11.6, aditivo): de la ventana de la primera
+     * acción del punto a la de la última. Ausente en partidos publicados antes o sin hora de acciones.
+     */
+    g?: [number, number];
 }
 export interface VideoSource {
     provider: "youtube";

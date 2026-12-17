@@ -454,7 +454,10 @@
     "goLive": "Ir al directo",
     "noDvr": "No se ha podido retroceder: este directo no permite volver atrás. Verás el punto cuando se publique la grabación.",
     "embedError": "YouTube no permite reproducir este vídeo aquí.",
-    "openYoutube": "Abrir en YouTube"
+    "openYoutube": "Abrir en YouTube",
+    "modeFull": "Partido completo",
+    "modePlay": "Solo juego",
+    "modeHint": "Solo juego: cada punto desde su primera acción hasta la última, sin tiempos muertos."
   },
   "montage": {
     "loading": "Cargando montaje",

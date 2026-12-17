@@ -454,7 +454,10 @@
     "goLive": "Go to live",
     "noDvr": "Couldn't rewind: this live stream doesn't allow going back. You'll be able to watch the point once the recording is published.",
     "embedError": "YouTube doesn't allow playing this video here.",
-    "openYoutube": "Open on YouTube"
+    "openYoutube": "Open on YouTube",
+    "modeFull": "Full match",
+    "modePlay": "Play only",
+    "modeHint": "Play only: each point from its first action to its last, without timeouts."
   },
   "montage": {
     "loading": "Loading montage",
