@@ -76,6 +76,8 @@ export async function loadPreview(kind: 'match' | 'team', id: string): Promise<P
     .filter((s: any) => s && typeof s.number === 'number')
     .sort((a: any, b: any) => a.number - b.number)
     .map((s: any) => ({ us: Number(s.score_us) || 0, them: Number(s.score_them) || 0 }))
+    // Un partido terminado puede traer el set siguiente sin jugar (0-0): fuera.
+    .filter((s: { us: number; them: number }, i: number, all: unknown[]) => d.live === true ? (s.us + s.them > 0 || i === all.length - 1) : s.us + s.them > 0)
   return {
     kind,
     team: String(d.team?.name ?? '').trim() || 'Clipeo',

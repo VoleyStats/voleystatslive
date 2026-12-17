@@ -56,14 +56,14 @@ export async function GET(request: Request): Promise<Response> {
         ? h('div', { alignItems: 'center', background: '#CBFB45', color: '#070A12', borderRadius: 999, padding: '8px 26px', fontSize: 30, fontWeight: 700 }, lang === 'es' ? 'EN DIRECTO' : 'LIVE')
         : h('div', { fontFamily: 'Inter', fontSize: 30, color: '#94A3B8' }, lang === 'es' ? 'Final' : 'Final')
       const sets = preview.sets.map((s) => `${s.us}-${s.them}`).join('   ')
-      body = h('div', { flexDirection: 'column', alignItems: 'center', flex: 1, justifyContent: 'center' }, [
+      body = h('div', { flexDirection: 'column', alignItems: 'center', flex: 1, justifyContent: 'center', paddingBottom: 64 }, [
         h('div', { alignItems: 'center', gap: 36, width: '100%', justifyContent: 'center' }, [
           h('div', { flex: 1, justifyContent: 'flex-end', textAlign: 'right', fontSize: 52, color: '#fff', lineHeight: 1.1 }, preview.team),
-          h('div', { fontSize: 150, fontWeight: 700, color: '#CBFB45', letterSpacing: -4 }, `${preview.setsUs}–${preview.setsThem}`),
+          h('div', { fontSize: 136, fontWeight: 700, color: '#CBFB45', letterSpacing: -4, lineHeight: 1 }, `${preview.setsUs}–${preview.setsThem}`),
           h('div', { flex: 1, justifyContent: 'flex-start', fontSize: 52, color: '#fff', lineHeight: 1.1 }, preview.opponent),
         ]),
-        h('div', { marginTop: 20 }, status),
-        sets ? h('div', { marginTop: 22, fontFamily: 'Inter', fontSize: 36, color: '#CBD5E1' }, sets) : h('div', {}, ''),
+        h('div', { marginTop: 16 }, status),
+        sets ? h('div', { marginTop: 14, fontFamily: 'Inter', fontSize: 36, color: '#CBD5E1' }, sets) : h('div', {}, ''),
       ])
     } else {
       body = h('div', { flexDirection: 'column', flex: 1, justifyContent: 'center' }, [
