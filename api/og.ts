@@ -4,7 +4,8 @@
 import { ImageResponse } from '@vercel/og'
 import { ID_RE, loadPreview, type Lang } from './_lib/preview'
 
-export const config = { runtime: 'edge' }
+// Runtime Node (no edge): @vercel/og + fuentes pasan de 1 MB, el límite de edge del plan.
+// Firma Web estándar (GET(Request) → Response), soportada por las Node Functions de Vercel.
 
 type El = { type: string; props: Record<string, any> }
 const h = (type: string, style: Record<string, any>, children?: any, extra: Record<string, any> = {}): El => ({
@@ -18,7 +19,7 @@ async function font(origin: string, file: string) {
   return res.arrayBuffer()
 }
 
-export default async function handler(request: Request): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const fallback = () => Response.redirect(`${url.origin}/og-image.png`, 302)
   try {
