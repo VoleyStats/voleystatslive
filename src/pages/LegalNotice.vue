@@ -7,7 +7,7 @@ import { useLocalePath } from "../composables/useLocalePath";
 const { t } = useI18n();
 const { localeTo } = useLocalePath();
 
-// Datos del titular: src/data/legal.json (los valores PENDIENTE se rellenan alli).
+// Datos del titular: src/data/legal.json (NIF y domicilio ya rellenados).
 const rows = [
   ["owner", legal.owner],
   ["nif", legal.nif],

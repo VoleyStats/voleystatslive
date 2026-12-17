@@ -274,12 +274,14 @@
     </div>
   </section>
 
+  <GuidesStrip />
   <FamilyStrip />
 </template>
 
 <script lang="ts" setup>
 import StoreButtons from "../components/StoreButtons.vue";
 import FamilyStrip from "../components/FamilyStrip.vue";
+import GuidesStrip from "../components/GuidesStrip.vue";
 import { FEATURES } from "../data/plans";
 import { computed, onMounted, onBeforeUnmount, ref } from "vue";
 import { RouterLink } from "vue-router";

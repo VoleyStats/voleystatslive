@@ -24,12 +24,10 @@ const others = family.apps.filter((a) => a.id !== "stats");
         </RouterLink>
       </div>
       <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        <a
+        <RouterLink
           v-for="app in others"
           :key="app.id"
-          :href="app.web"
-          target="_blank"
-          rel="noopener"
+          :to="`${localeTo('/familia')}#${app.id}`"
           class="card card-hover flex items-center gap-4 p-4"
         >
           <img :src="app.icon" :alt="t('family.iconAlt', { name: app.name })" width="56" height="56" loading="lazy" class="h-14 w-14 rounded-2xl" />
@@ -37,7 +35,7 @@ const others = family.apps.filter((a) => a.id !== "stats");
             <span class="block font-display font-normal text-lg text-white">{{ app.name }}</span>
             <span class="block text-sm text-slate-400 leading-snug">{{ t(app.tagline_key) }}</span>
           </span>
-        </a>
+        </RouterLink>
       </div>
     </div>
   </section>

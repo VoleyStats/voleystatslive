@@ -19,16 +19,23 @@
           </RouterLink>
         </div>
 
+        <!-- Visible en TODAS las paginas (antes solo en la portada): Planes,
+             Guias y Apps Clipeo tienen que alcanzarse desde cualquier sitio.
+             Las anclas de la portada solo salen en `/`; "Como funciona" y
+             "Funciones" se esconden por debajo de `lg` para no desbordar. -->
         <nav
-          v-if="isHome"
-          class="hidden md:flex items-center gap-8 text-sm text-slate-300"
+          class="hidden md:flex items-center gap-5 lg:gap-8 text-sm text-slate-300"
           :aria-label="$t('layout.sections')"
         >
-          <a :href="homeAnchor('producto')" class="hover:text-white transition-colors">{{ $t('layout.nav.product') }}</a>
-          <a :href="homeAnchor('como-funciona')" class="hover:text-white transition-colors">{{ $t('layout.nav.how') }}</a>
-          <a :href="homeAnchor('funciones')" class="hover:text-white transition-colors">{{ $t('layout.nav.features') }}</a>
+          <template v-if="isHome">
+            <a :href="homeAnchor('producto')" class="hover:text-white transition-colors">{{ $t('layout.nav.product') }}</a>
+            <a :href="homeAnchor('como-funciona')" class="hidden lg:inline hover:text-white transition-colors">{{ $t('layout.nav.how') }}</a>
+            <a :href="homeAnchor('funciones')" class="hidden lg:inline hover:text-white transition-colors">{{ $t('layout.nav.features') }}</a>
+          </template>
           <RouterLink :to="localeTo('/pricing')" class="hover:text-white transition-colors">{{ $t('layout.nav.pricing') }}</RouterLink>
-          <a :href="homeAnchor('faq')" class="hover:text-white transition-colors">{{ $t('layout.nav.faq') }}</a>
+          <RouterLink :to="localeTo('/guias')" class="hover:text-white transition-colors">{{ $t('layout.nav.guides') }}</RouterLink>
+          <RouterLink :to="localeTo('/familia')" class="hover:text-white transition-colors">{{ $t('layout.nav.family') }}</RouterLink>
+          <a v-if="isHome" :href="homeAnchor('faq')" class="hover:text-white transition-colors">{{ $t('layout.nav.faq') }}</a>
         </nav>
 
         <div class="flex items-center gap-2 sm:gap-3">
@@ -107,6 +114,22 @@
               {{ $t('layout.nav.pricing') }}
               <i class="bi bi-chevron-right text-sm text-slate-600"></i>
             </RouterLink>
+            <RouterLink
+              :to="localeTo('/guias')"
+              class="pressable flex items-center justify-between border-b border-white/5 py-4 text-lg font-display text-slate-200 hover:text-white"
+              @click="menuOpen = false"
+            >
+              {{ $t('layout.nav.guides') }}
+              <i class="bi bi-chevron-right text-sm text-slate-600"></i>
+            </RouterLink>
+            <RouterLink
+              :to="localeTo('/familia')"
+              class="pressable flex items-center justify-between border-b border-white/5 py-4 text-lg font-display text-slate-200 hover:text-white"
+              @click="menuOpen = false"
+            >
+              {{ $t('layout.nav.family') }}
+              <i class="bi bi-chevron-right text-sm text-slate-600"></i>
+            </RouterLink>
           </nav>
 
           <!-- Los CTA al final y a lo ancho: es donde llega el pulgar. -->
@@ -172,6 +195,7 @@
         <div>
           <h3 class="text-xs uppercase tracking-widest text-slate-500 mb-3">{{ $t('layout.footer.resources') }}</h3>
           <ul class="space-y-2 text-sm text-slate-400">
+            <li><RouterLink :to="localeTo('/guias')" class="hover:text-white">{{ $t('layout.footer.guides') }}</RouterLink></li>
             <li><a :href="homeAnchor('faq')" class="hover:text-white">{{ $t('layout.footer.faq') }}</a></li>
             <li><a :href="homeAnchor('descargar')" class="hover:text-white">{{ $t('layout.footer.download') }}</a></li>
           </ul>
@@ -181,7 +205,7 @@
           <ul class="space-y-2 text-sm text-slate-400">
             <li v-for="app in family.apps" :key="app.id">
               <RouterLink v-if="app.id === 'stats'" :to="localeTo('/')" class="hover:text-white">{{ app.name }}</RouterLink>
-              <a v-else :href="app.web" target="_blank" rel="noopener" class="hover:text-white">{{ app.name }}</a>
+              <RouterLink v-else :to="`${localeTo('/familia')}#${app.id}`" class="hover:text-white">{{ app.name }}</RouterLink>
             </li>
             <li><RouterLink :to="localeTo('/familia')" class="hover:text-white">{{ $t('layout.footer.familyAll') }}</RouterLink></li>
           </ul>
@@ -239,7 +263,7 @@ import { useLocalePath } from "../composables/useLocalePath";
 import Logo from "../components/Logo.vue";
 import { useConsent } from "../composables/useConsent";
 import StoreButtons from "../components/StoreButtons.vue";
-import family from "../data/family.json"; // lo mantiene /familia: id, name, web, appStore, play
+import family from "../data/family.json"; // lo mantiene /familia: id, name, webApp, appStore, play
 
 const route = useRoute();
 const { openSettings: openConsentSettings } = useConsent();

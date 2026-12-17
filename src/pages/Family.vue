@@ -3,10 +3,6 @@ import { useI18n } from "vue-i18n";
 import family from "../data/family.json";
 
 const { t } = useI18n();
-const PLAY_STATS = (import.meta.env.VITE_PLAY_URL as string | undefined) || "";
-// Para clipeo stats el boton de Play sigue la misma regla que StoreButtons:
-// solo aparece si VITE_PLAY_URL esta definida; el resto usan la ficha fija.
-const playOf = (app: (typeof family.apps)[number]) => (app.id === "stats" ? PLAY_STATS : app.play);
 </script>
 
 <template>
@@ -22,7 +18,7 @@ const playOf = (app: (typeof family.apps)[number]) => (app.id === "stats" ? PLAY
       </div>
 
       <div class="mt-14 grid gap-5 lg:grid-cols-3 items-stretch">
-        <article v-for="app in family.apps" :key="app.id" class="card p-7 flex flex-col">
+        <article v-for="app in family.apps" :key="app.id" :id="app.id" class="card p-7 flex flex-col scroll-mt-24">
           <img :src="app.icon" :alt="t('family.iconAlt', { name: app.name })" width="72" height="72" class="h-[72px] w-[72px] rounded-[1.1rem]" />
           <h2 class="mt-5 font-display font-normal text-2xl text-white">{{ app.name }}</h2>
           <p class="mt-3 text-sm text-slate-400 leading-relaxed flex-1">{{ t(app.tagline_key) }}</p>
@@ -30,13 +26,22 @@ const playOf = (app: (typeof family.apps)[number]) => (app.id === "stats" ? PLAY
             <a :href="app.appStore" target="_blank" rel="noopener" class="btn-ghost text-sm">
               <i class="bi bi-apple"></i> {{ t("family.appStore") }}
             </a>
-            <a v-if="playOf(app)" :href="playOf(app)" target="_blank" rel="noopener" class="btn-ghost text-sm">
+            <a :href="app.play" target="_blank" rel="noopener" class="btn-ghost text-sm">
               <i class="bi bi-google-play"></i> {{ t("family.googlePlay") }}
             </a>
-            <a v-if="app.id !== 'stats'" :href="app.web" target="_blank" rel="noopener" class="btn-ghost text-sm">
-              <i class="bi bi-globe"></i> {{ t("family.web") }}
-            </a>
           </div>
+          <!-- rota y scoreboard tambien existen como app web (se usan en el
+               navegador, no son webs de marketing): accion secundaria, detras
+               de las tiendas. -->
+          <a
+            v-if="'webApp' in app"
+            :href="app.webApp"
+            target="_blank"
+            rel="noopener"
+            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-300 hover:text-brand-200 transition-colors"
+          >
+            <i class="bi bi-window-desktop"></i> {{ t("family.webApp") }}
+          </a>
         </article>
       </div>
 

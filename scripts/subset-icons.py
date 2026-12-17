@@ -16,7 +16,7 @@ codes = dict(re.findall(r'\.(bi-[a-z0-9-]+)::before \{ content: "\\([0-9a-f]+)"'
 EXTRA = {"bi-share", "bi-instagram", "bi-youtube", "bi-link-45deg", "bi-chevron-left",
          "bi-chevron-up", "bi-arrow-up-right", "bi-info-circle", "bi-envelope",
          "bi-globe", "bi-check2", "bi-x", "bi-phone", "bi-tablet", "bi-pause-fill",
-         "bi-play-fill", "bi-shield-check", "bi-patch-check-fill"}
+         "bi-play-fill", "bi-window-desktop", "bi-shield-check", "bi-patch-check-fill"}
 used = set(EXTRA)
 for p in list((root / "src").rglob("*")) + [root / "index.html"]:
     if p.suffix in {".vue", ".ts", ".json", ".html", ".css"} and p.name != "icons.css":

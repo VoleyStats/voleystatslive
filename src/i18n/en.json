@@ -1,5 +1,9 @@
 {
   "seo": {
+    "guides": {
+      "title": "Clipeo volleyball guides: statistics, rotations and live scoreboard",
+      "description": "Practical volleyball guides for coaches: which statistics to track, how to analyse rotations and how to add the scoreboard to your YouTube stream with OBS."
+    },
     "guideStats": {
       "title": "Volleyball statistics: what to track and how — Clipeo",
       "description": "Volleyball statistics guide: attack efficiency, positive reception, side-out, break point and rotations, and how to capture them with Clipeo."
@@ -77,7 +81,9 @@
       "how": "How it works",
       "features": "Features",
       "faq": "FAQ",
-      "pricing": "Plans"
+      "pricing": "Plans",
+      "guides": "Guides",
+      "family": "Clipeo apps"
     },
     "watchLive": "Watch live",
     "downloadApp": "Download app",
@@ -89,6 +95,7 @@
       "features": "Features",
       "how": "How it works",
       "liveStats": "Live stats",
+      "guides": "Volleyball guides",
       "faq": "FAQ",
       "download": "Download app",
       "privacy": "Privacy",
@@ -1060,7 +1067,7 @@
     },
     "appStore": "App Store",
     "googlePlay": "Google Play",
-    "web": "Visit website",
+    "webApp": "Use in your browser",
     "current": "You are here",
     "stripTitle": "More Clipeo apps",
     "stripAll": "See the whole family",
@@ -1071,11 +1078,17 @@
   },
   "guides": {
     "eyebrow": "Guides",
+    "indexTitle": "Volleyball guides: statistics, rotations and live scoreboard",
+    "indexSubtitle": "Three practical guides for coaches and analysts: which statistics to track, how rotations work and how to put the scoreboard on your live stream.",
+    "minutes": "{n} min read",
+    "readGuide": "Read the guide",
+    "homeTitle": "Guides for coaches",
+    "homeAll": "See all guides",
     "breadcrumbHome": "Home",
     "breadcrumbGuides": "Guides",
     "published": "Published",
     "updated": "Updated",
-    "related": "Keep reading",
+    "related": "More guides",
     "ctaTitle": "Try it in a real match",
     "ctaText": "Download Clipeo and log your next match, even offline.",
     "ctaLive": "View live stats",

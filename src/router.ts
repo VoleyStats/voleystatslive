@@ -131,6 +131,13 @@ const routes = [
     meta: { seo: 'legalNotice' },
   },
   {
+    // Indice de guias (/guias): tarjetas de las tres guias.
+    path: '/guias',
+    name: 'guides',
+    component: () => import('./pages/Guides.vue'),
+    meta: { seo: 'guides' },
+  },
+  {
     // Guias indexables (contenido en src/data/guides.json; el prerender
     // inyecta el cuerpo en el HTML servido). Una sola pagina, tres slugs.
     path: '/guias/:slug(estadisticas-voleibol|marcador-directo-youtube-obs|rotaciones-voleibol)',

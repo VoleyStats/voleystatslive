@@ -4,11 +4,12 @@
  * en UN sitio: estaban escritos a mano en Home y en TeamCode, así que publicar
  * en una tienda nueva obligaba a buscarlos por el proyecto.
  *
- * El botón de Google Play sale solo cuando `VITE_PLAY_URL` tiene valor. Así el
- * día que la app esté publicada en Play, activarlo es rellenar esa variable en
- * Vercel y redesplegar — sin tocar código ni arriesgar un enlace roto mientras
- * la ficha aún no existe.
+ * La ficha de Google Play sale de `src/data/family.json` (la app ya está
+ * publicada): fuente única con /familia, el footer y el prerender, sin
+ * depender de variables de entorno por despliegue.
  */
+import family from "../data/family.json";
+
 withDefaults(
     defineProps<{
         /** `primary` para el CTA principal, `ghost` para el secundario. */
@@ -19,7 +20,7 @@ withDefaults(
 );
 
 const APP_STORE_URL = "https://apps.apple.com/us/app/voley-stats/id6737778450";
-const PLAY_URL = import.meta.env.VITE_PLAY_URL ?? "";
+const PLAY_URL = family.apps.find((a) => a.id === "stats")!.play;
 </script>
 
 <template>
@@ -33,7 +34,6 @@ const PLAY_URL = import.meta.env.VITE_PLAY_URL ?? "";
         {{ $t("common.appStore") }}
     </a>
     <a
-        v-if="PLAY_URL"
         :href="PLAY_URL"
         target="_blank"
         rel="noopener"

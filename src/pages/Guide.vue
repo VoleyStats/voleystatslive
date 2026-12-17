@@ -10,12 +10,9 @@ import { computed } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import guidesData from "../data/guides.json";
+import type { GuideEntry, GuideLocale } from "../utils/guides";
 import { useLocalePath } from "../composables/useLocalePath";
 import StoreButtons from "../components/StoreButtons.vue";
-
-interface Section { h: string; p?: string[]; ul?: string[]; ol?: string[] }
-interface GuideLocale { title: string; lead: string; sections: Section[] }
-interface GuideEntry { seo: string; related: string[]; es: GuideLocale; en: GuideLocale }
 
 const route = useRoute();
 const { t, locale } = useI18n();
@@ -40,7 +37,7 @@ const related = computed(() =>
         <nav :aria-label="t('guides.navLabel')" class="text-sm text-slate-500">
           <RouterLink :to="localeTo('/')" class="hover:text-slate-300">{{ t("guides.breadcrumbHome") }}</RouterLink>
           <span class="mx-2">/</span>
-          <span>{{ t("guides.breadcrumbGuides") }}</span>
+          <RouterLink :to="localeTo('/guias')" class="hover:text-slate-300">{{ t("guides.breadcrumbGuides") }}</RouterLink>
         </nav>
         <h1 class="mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.1]">{{ content.title }}</h1>
         <p class="mt-3 text-sm text-slate-500">{{ t("guides.updated") }}: {{ guidesData.modified }}</p>

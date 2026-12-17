@@ -1,5 +1,9 @@
 {
   "seo": {
+    "guides": {
+      "title": "Guías de voleibol de Clipeo: estadísticas, rotaciones y marcador en directo",
+      "description": "Guías prácticas de voleibol para entrenadores: qué estadísticas medir, cómo analizar las rotaciones y cómo poner el marcador en tu directo de YouTube con OBS."
+    },
     "guideStats": {
       "title": "Estadísticas de voleibol: qué medir y cómo — Clipeo",
       "description": "Guía de estadísticas de voleibol: eficiencia de ataque, recepción positiva, side-out, break point y rotaciones, y cómo capturarlas con Clipeo."
@@ -77,7 +81,9 @@
       "how": "Cómo funciona",
       "features": "Funciones",
       "faq": "Preguntas",
-      "pricing": "Planes"
+      "pricing": "Planes",
+      "guides": "Guías",
+      "family": "Apps Clipeo"
     },
     "watchLive": "Ver en vivo",
     "downloadApp": "Descargar app",
@@ -89,6 +95,7 @@
       "features": "Funciones",
       "how": "Cómo funciona",
       "liveStats": "Estadísticas en vivo",
+      "guides": "Guías de voleibol",
       "faq": "Preguntas frecuentes",
       "download": "Descargar app",
       "privacy": "Privacidad",
@@ -1060,7 +1067,7 @@
     },
     "appStore": "App Store",
     "googlePlay": "Google Play",
-    "web": "Visitar web",
+    "webApp": "Usar en el navegador",
     "current": "Estás aquí",
     "stripTitle": "Más apps de Clipeo",
     "stripAll": "Ver toda la familia",
@@ -1071,11 +1078,17 @@
   },
   "guides": {
     "eyebrow": "Guías",
+    "indexTitle": "Guías de voleibol: estadísticas, rotaciones y marcador en directo",
+    "indexSubtitle": "Tres guías prácticas para entrenadores y analistas: qué estadísticas medir, cómo funcionan las rotaciones y cómo poner el marcador sobre tu directo.",
+    "minutes": "{n} min de lectura",
+    "readGuide": "Leer la guía",
+    "homeTitle": "Guías para entrenadores",
+    "homeAll": "Ver todas las guías",
     "breadcrumbHome": "Inicio",
     "breadcrumbGuides": "Guías",
     "published": "Publicado",
     "updated": "Actualizado",
-    "related": "Sigue leyendo",
+    "related": "Más guías",
     "ctaTitle": "Pruébalo en un partido real",
     "ctaText": "Descarga Clipeo y anota tu próximo partido, incluso sin conexión.",
     "ctaLive": "Ver estadísticas en directo",

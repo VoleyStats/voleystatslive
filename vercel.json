@@ -22,7 +22,7 @@
       "permanent": false
     },
     {
-      "source": "/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol).html",
+      "source": "/(team-code|pricing|familia|guias|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol).html",
       "destination": "/$1",
       "permanent": true
     }
@@ -33,11 +33,11 @@
       "destination": "/en/index.html"
     },
     {
-      "source": "/en/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
+      "source": "/en/(team-code|pricing|familia|guias|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
       "destination": "/en/$1.html"
     },
     {
-      "source": "/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
+      "source": "/(team-code|pricing|familia|guias|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
       "destination": "/$1.html"
     },
     {

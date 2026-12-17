@@ -1,8 +1,8 @@
 {
-  "_nota": "Datos del titular (LSSI art. 10). Rellenar los valores PENDIENTE antes de publicar; la pagina /aviso-legal los lee de aqui.",
+  "_nota": "Datos del titular (LSSI art. 10). La pagina /aviso-legal los lee de aqui.",
   "owner": "Pau Hermosilla del Rio",
-  "nif": "PENDIENTE",
-  "address": "PENDIENTE",
+  "nif": "44893421C",
+  "address": "Avenida del Cid, 98, Valencia (España)",
   "email": "hola@clipeostats.com",
   "domain": "clipeostats.com"
 }

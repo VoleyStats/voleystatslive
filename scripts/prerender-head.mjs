@@ -43,6 +43,7 @@ const ROUTES = [
   { path: '/team-code', file: 'team-code.html', seo: 'teamCode' },
   { path: '/pricing', file: 'pricing.html', seo: 'pricing', faq: 'pricing' },
   { path: '/familia', file: 'familia.html', seo: 'family', jsonld: 'family' },
+  { path: '/guias', file: 'guias.html', seo: 'guides', guidesIndex: true, lastmod: guidesData.modified },
   { path: '/privacy', file: 'privacy.html', seo: 'privacy' },
   { path: '/terms', file: 'terms.html', seo: 'terms' },
   { path: '/aviso-legal', file: 'aviso-legal.html', seo: 'legalNotice' },
@@ -190,8 +191,13 @@ const localePath = (locale, path) => (locale === 'es' ? path : path === '/' ? '/
 // sale de `src/data/guides.json`, el mismo fichero que pinta `Guide.vue`.
 // ---------------------------------------------------------------------------
 const UI = {
-  es: { home: 'Inicio', guides: 'Guías', updated: 'Actualizado', related: 'Sigue leyendo', nav: 'Migas de pan' },
-  en: { home: 'Home', guides: 'Guides', updated: 'Updated', related: 'Keep reading', nav: 'Breadcrumb' },
+  es: { home: 'Inicio', guides: 'Guías', updated: 'Actualizado', related: 'Más guías', nav: 'Migas de pan', minutes: (n) => `${n} min de lectura`, read: 'Leer la guía' },
+  en: { home: 'Home', guides: 'Guides', updated: 'Updated', related: 'More guides', nav: 'Breadcrumb', minutes: (n) => `${n} min read`, read: 'Read the guide' },
+}
+// Misma fórmula que `readingMinutes` de src/utils/guides.ts (duplicada: un .mjs no importa TS).
+const readingMinutes = (g) => {
+  const text = [g.lead, ...g.sections.flatMap((s) => [s.h, ...(s.p ?? []), ...(s.ul ?? []), ...(s.ol ?? [])])].join(' ')
+  return Math.max(1, Math.ceil(text.split(/\s+/).filter(Boolean).length / 220))
 }
 const guideText = (slug, locale) => guidesData.guides[slug][locale]
 
@@ -209,13 +215,60 @@ function guideBodyHtml(slug, locale) {
     .map((r) => `<li><a href="${localePath(locale, `/guias/${r}`)}" class="text-brand-300">${esc(guideText(r, locale).title)}</a></li>`)
     .join('')
   return `<article class="container-x pt-14 pb-20"><div class="max-w-3xl">
-<nav aria-label="${ui.nav}" class="text-sm text-slate-500"><a href="${localePath(locale, '/')}">${ui.home}</a> / <span>${ui.guides}</span></nav>
+<nav aria-label="${ui.nav}" class="text-sm text-slate-500"><a href="${localePath(locale, '/')}">${ui.home}</a> / <a href="${localePath(locale, '/guias')}">${ui.guides}</a></nav>
 <h1 class="mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.1]">${esc(g.title)}</h1>
 <p class="mt-3 text-sm text-slate-500">${ui.updated}: ${guidesData.modified}</p>
 <p class="mt-6 text-lg text-slate-300 leading-relaxed">${esc(g.lead)}</p>
 <div class="mt-10 space-y-10">${sections.join('\n')}</div>
 <div class="mt-10"><h2 class="text-lg font-semibold">${ui.related}</h2><ul class="mt-3 space-y-2">${related}</ul></div>
 </div></article>`
+}
+
+// Cuerpo del índice /guias (equivalente a Guides.vue + GuideCards.vue).
+function guidesIndexBodyHtml(locale) {
+  const ui = UI[locale]
+  const t = i18nByLocale[locale].guides
+  const cards = GUIDE_SLUGS.map((slug) => {
+    const g = guideText(slug, locale)
+    const summary = plain(seoByLocale[locale][guidesData.guides[slug].seo].description)
+    return `<li class="flex"><a href="${localePath(locale, `/guias/${slug}`)}" class="card card-hover p-6 flex flex-col w-full"><span class="text-xs uppercase tracking-widest text-slate-500">${ui.minutes(readingMinutes(g))}</span><h2 class="mt-3 font-display text-xl font-semibold text-white leading-snug">${esc(g.title)}</h2><p class="mt-3 text-sm text-slate-400 leading-relaxed flex-1">${esc(summary)}</p><span class="mt-5 text-sm font-semibold text-brand-300">${ui.read}</span></a></li>`
+  }).join('\n')
+  return `<section class="container-x pt-14 pb-20"><div>
+<nav aria-label="${ui.nav}" class="text-sm text-slate-500"><a href="${localePath(locale, '/')}">${ui.home}</a> / <span>${ui.guides}</span></nav>
+<div class="mt-5 max-w-3xl"><h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.1]">${esc(plain(t.indexTitle))}</h1>
+<p class="mt-6 text-lg text-slate-300 leading-relaxed">${esc(plain(t.indexSubtitle))}</p></div>
+<ul class="mt-12 grid gap-5 lg:grid-cols-3 items-stretch">${cards}</ul>
+</div></section>`
+}
+
+function guidesIndexJsonLd(locale, url) {
+  const ui = UI[locale]
+  return [
+    ldScript({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: plain(i18nByLocale[locale].guides.indexTitle),
+      inLanguage: locale,
+      url,
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: GUIDE_SLUGS.map((slug, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: guideText(slug, locale).title,
+          url: ORIGIN + localePath(locale, `/guias/${slug}`),
+        })),
+      },
+    }),
+    ldScript({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: ui.home, item: ORIGIN + localePath(locale, '/') },
+        { '@type': 'ListItem', position: 2, name: ui.guides, item: url },
+      ],
+    }),
+  ].join('\n    ')
 }
 
 const ldScript = (obj) =>
@@ -244,7 +297,8 @@ function guideJsonLd(slug, locale, url) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: UI[locale].home, item: ORIGIN + localePath(locale, '/') },
-        { '@type': 'ListItem', position: 2, name: g.title, item: url },
+        { '@type': 'ListItem', position: 2, name: UI[locale].guides, item: ORIGIN + localePath(locale, '/guias') },
+        { '@type': 'ListItem', position: 3, name: g.title, item: url },
       ],
     }),
   ].join('\n    ')
@@ -262,11 +316,15 @@ function familyJsonLd(locale) {
       name: a.name,
       description: plain(a.tagline_key.split('.').reduce((o, k) => o?.[k], i18nByLocale[locale])),
       applicationCategory: 'SportsApplication',
-      operatingSystem: a.id === 'stats' ? 'iPadOS, Android' : 'iOS, Android',
-      url: a.web,
+      // rota/scoreboard tambien son app web (se usan en el navegador): se
+      // declara "Web" como plataforma y la version web como UseAction, no
+      // como `url` (la ficha del producto es su tarjeta en /familia).
+      operatingSystem: a.id === 'stats' ? 'iPadOS, Android' : a.webApp ? 'iOS, Android, Web' : 'iOS, Android',
+      url: a.id === 'stats' ? ORIGIN + '/' : `${ORIGIN}${localePath(locale, '/familia')}#${a.id}`,
       image: ORIGIN + a.icon,
       downloadUrl: a.appStore,
-      sameAs: [a.appStore, a.play, a.web],
+      sameAs: [a.appStore, a.play],
+      ...(a.webApp ? { potentialAction: { '@type': 'UseAction', name: locale === 'es' ? 'Usar en el navegador' : 'Use in your browser', target: a.webApp } } : {}),
       offers: { '@type': 'Offer', price: '0', priceCurrency: plans.currency },
       publisher: { '@type': 'Organization', name: 'Clipeo', url: ORIGIN + '/' },
     },
@@ -321,11 +379,17 @@ for (const route of ALL) {
   if (route.faq) extraLd.push(faqJsonLd(locale, route.faq))
   if (route.guide) extraLd.push(guideJsonLd(route.guide, locale, url))
   if (route.jsonld === 'family') extraLd.push(familyJsonLd(locale))
+  if (route.guidesIndex) extraLd.push(guidesIndexJsonLd(locale, url))
   html = html.replace(FAQ_MARKER, extraLd.join('\n    '))
   if (route.guide) {
     // Cuerpo para rastreadores sin JS (ver `guideBodyHtml`). Exactamente un contenedor.
     if (html.split('<div id="app"></div>').length !== 2) throw new Error(`prerender: esperaba un único <div id="app"></div> en dist/index.html (ruta ${route.file})`)
     html = html.replace('<div id="app"></div>', () => `<div id="app">${guideBodyHtml(route.guide, locale)}</div>`)
+  }
+
+  if (route.guidesIndex) {
+    if (html.split('<div id="app"></div>').length !== 2) throw new Error(`prerender: esperaba un único <div id="app"></div> en dist/index.html (ruta ${route.file})`)
+    html = html.replace('<div id="app"></div>', () => `<div id="app">${guidesIndexBodyHtml(locale)}</div>`)
   }
 
   const outFile = locale === 'es' ? route.file : `en/${route.file}`
@@ -399,7 +463,7 @@ for (const route of ALL) {
     out.push(`## ${locale === 'es' ? 'Preguntas frecuentes' : 'Frequently asked questions'}`, '')
     const faq = i18nByLocale[locale].home.faq
     for (let n = 1; faq[`q${n}`]; n++) out.push(`### ${plain(faq[`q${n}`])}`, plain(faq[`a${n}`]), '')
-    out.push(`## ${locale === 'es' ? 'Guías' : 'Guides'}`, '')
+    out.push(`## ${locale === 'es' ? 'Guías' : 'Guides'}`, `${ORIGIN}${localePath(locale, '/guias')}`, '')
     for (const slug of GUIDE_SLUGS) {
       const g = guideText(slug, locale)
       out.push(`### ${g.title}`, `${ORIGIN}${localePath(locale, `/guias/${slug}`)}`, '', g.lead, '')

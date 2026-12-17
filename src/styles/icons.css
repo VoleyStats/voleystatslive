@@ -98,7 +98,9 @@
 .bi-tablet::before { content: "\f5ae"; }
 .bi-ticket-perforated::before { content: "\f6ca"; }
 .bi-trophy::before { content: "\f5e7"; }
+.bi-volume-mute-fill::before { content: "\f60c"; }
 .bi-wifi-off::before { content: "\f61b"; }
+.bi-window-desktop::before { content: "\f6ce"; }
 .bi-x::before { content: "\f62a"; }
 .bi-x-lg::before { content: "\f659"; }
 .bi-youtube::before { content: "\f62b"; }
