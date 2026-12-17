@@ -22,7 +22,7 @@
       "permanent": false
     },
     {
-      "source": "/(team-code|pricing|privacy|terms|delete-account|contact).html",
+      "source": "/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol).html",
       "destination": "/$1",
       "permanent": true
     }
@@ -33,55 +33,59 @@
       "destination": "/en/index.html"
     },
     {
-      "source": "/en/team-code",
-      "destination": "/en/team-code.html"
+      "source": "/en/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
+      "destination": "/en/$1.html"
     },
     {
-      "source": "/en/pricing",
-      "destination": "/en/pricing.html"
+      "source": "/(team-code|pricing|familia|privacy|terms|aviso-legal|delete-account|contact|guias/estadisticas-voleibol|guias/marcador-directo-youtube-obs|guias/rotaciones-voleibol)",
+      "destination": "/$1.html"
     },
     {
-      "source": "/en/privacy",
-      "destination": "/en/privacy.html"
+      "source": "/stats/:path+",
+      "destination": "/index.html"
     },
     {
-      "source": "/en/terms",
-      "destination": "/en/terms.html"
+      "source": "/en/stats/:path+",
+      "destination": "/index.html"
     },
     {
-      "source": "/en/delete-account",
-      "destination": "/en/delete-account.html"
+      "source": "/team/:id",
+      "destination": "/index.html"
     },
     {
-      "source": "/en/contact",
-      "destination": "/en/contact.html"
+      "source": "/en/team/:id",
+      "destination": "/index.html"
     },
     {
-      "source": "/team-code",
-      "destination": "/team-code.html"
+      "source": "/montaje/:id",
+      "destination": "/index.html"
     },
     {
-      "source": "/pricing",
-      "destination": "/pricing.html"
+      "source": "/en/montaje/:id",
+      "destination": "/index.html"
     },
     {
-      "source": "/privacy",
-      "destination": "/privacy.html"
+      "source": "/codigo/:code",
+      "destination": "/index.html"
     },
     {
-      "source": "/terms",
-      "destination": "/terms.html"
+      "source": "/en/codigo/:code",
+      "destination": "/index.html"
     },
     {
-      "source": "/delete-account",
-      "destination": "/delete-account.html"
+      "source": "/auth/action",
+      "destination": "/index.html"
     },
     {
-      "source": "/contact",
-      "destination": "/contact.html"
+      "source": "/en/auth/action",
+      "destination": "/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/overlay/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/([A-Za-z0-9]{15,})",
       "destination": "/index.html"
     }
   ],

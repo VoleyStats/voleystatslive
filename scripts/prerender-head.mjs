@@ -21,7 +21,7 @@
 // tiene excusa para no indexar; los rastreadores de IA siguen viendo el body
 // vacío + `llms.txt`. Para eso haría falta SSG real (vite-ssg).
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -30,16 +30,31 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // El fallback es solo para builds sin ese env var.
 const ORIGIN = process.env.VITE_SITE_ORIGIN ?? 'https://clipeostats.com'
 
-// Rutas ESTÁTICAS indexables. Debe cuadrar con `src/router.ts` (`meta.seo`) y
-// con `public/sitemap.xml`. Las dinámicas (`/stats/:id`, `/team/:id`) y las
-// `noindex` (`/overlay/:code`) no se prerenderizan. `/` ya es `index.html`.
+// Rutas ESTÁTICAS indexables. Debe cuadrar con `src/router.ts` (`meta.seo`).
+// Esta lista es la FUENTE de: el HTML prerenderizado, `dist/sitemap.xml`
+// (con hreflang), `dist/llms-full.txt` y la comprobación contra `vercel.json`
+// (cada ruta necesita su rewrite; el build falla si falta). Las dinámicas
+// (`/stats/:id`, `/team/:id`) y las `noindex` (`/overlay/:code`) no entran.
+// `/` ya es `index.html`.
+const guidesData = JSON.parse(readFileSync(resolve(root, 'src/data/guides.json'), 'utf8'))
+const familyData = JSON.parse(readFileSync(resolve(root, 'src/data/family.json'), 'utf8'))
+const GUIDE_SLUGS = Object.keys(guidesData.guides)
 const ROUTES = [
   { path: '/team-code', file: 'team-code.html', seo: 'teamCode' },
   { path: '/pricing', file: 'pricing.html', seo: 'pricing', faq: 'pricing' },
+  { path: '/familia', file: 'familia.html', seo: 'family', jsonld: 'family' },
   { path: '/privacy', file: 'privacy.html', seo: 'privacy' },
   { path: '/terms', file: 'terms.html', seo: 'terms' },
+  { path: '/aviso-legal', file: 'aviso-legal.html', seo: 'legalNotice' },
   { path: '/delete-account', file: 'delete-account.html', seo: 'deleteAccount' },
   { path: '/contact', file: 'contact.html', seo: 'contact' },
+  ...GUIDE_SLUGS.map((slug) => ({
+    path: `/guias/${slug}`,
+    file: `guias/${slug}.html`,
+    seo: guidesData.guides[slug].seo,
+    guide: slug,
+    lastmod: guidesData.modified,
+  })),
 ]
 
 const template = readFileSync(resolve(root, 'dist/index.html'), 'utf8')
@@ -166,6 +181,104 @@ function faqJsonLd(locale, section) {
 // comparten direccion y el buscador solo ve una.
 const localePath = (locale, path) => (locale === 'es' ? path : path === '/' ? '/en' : `/en${path}`)
 
+// ---------------------------------------------------------------------------
+// Cuerpo prerenderizado de las guías (GEO: contenido presente en el HTML
+// servido sin JS). Método: se escribe DENTRO de `<div id="app">`; Vue lo
+// sustituye al montar (`createApp().mount('#app')` vacía el contenedor), así
+// que el usuario con JS ve `Guide.vue` y el rastreador sin JS ve este mismo
+// texto (mismas clases Tailwind, para que el salto sea mínimo). El contenido
+// sale de `src/data/guides.json`, el mismo fichero que pinta `Guide.vue`.
+// ---------------------------------------------------------------------------
+const UI = {
+  es: { home: 'Inicio', guides: 'Guías', updated: 'Actualizado', related: 'Sigue leyendo', nav: 'Migas de pan' },
+  en: { home: 'Home', guides: 'Guides', updated: 'Updated', related: 'Keep reading', nav: 'Breadcrumb' },
+}
+const guideText = (slug, locale) => guidesData.guides[slug][locale]
+
+function guideBodyHtml(slug, locale) {
+  const g = guideText(slug, locale)
+  const ui = UI[locale]
+  const sections = g.sections.map((sec) => {
+    const parts = [`<h2 class="text-xl sm:text-2xl font-semibold text-white">${esc(sec.h)}</h2>`]
+    for (const p of sec.p ?? []) parts.push(`<p class="mt-4 text-slate-400 leading-relaxed">${esc(p)}</p>`)
+    if (sec.ul) parts.push(`<ul class="mt-4 list-disc pl-5 space-y-2">${sec.ul.map((li) => `<li class="text-slate-400 leading-relaxed">${esc(li)}</li>`).join('')}</ul>`)
+    if (sec.ol) parts.push(`<ol class="mt-4 list-decimal pl-5 space-y-2">${sec.ol.map((li) => `<li class="text-slate-400 leading-relaxed">${esc(li)}</li>`).join('')}</ol>`)
+    return `<section>${parts.join('')}</section>`
+  })
+  const related = guidesData.guides[slug].related
+    .map((r) => `<li><a href="${localePath(locale, `/guias/${r}`)}" class="text-brand-300">${esc(guideText(r, locale).title)}</a></li>`)
+    .join('')
+  return `<article class="container-x pt-14 pb-20"><div class="max-w-3xl">
+<nav aria-label="${ui.nav}" class="text-sm text-slate-500"><a href="${localePath(locale, '/')}">${ui.home}</a> / <span>${ui.guides}</span></nav>
+<h1 class="mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.1]">${esc(g.title)}</h1>
+<p class="mt-3 text-sm text-slate-500">${ui.updated}: ${guidesData.modified}</p>
+<p class="mt-6 text-lg text-slate-300 leading-relaxed">${esc(g.lead)}</p>
+<div class="mt-10 space-y-10">${sections.join('\n')}</div>
+<div class="mt-10"><h2 class="text-lg font-semibold">${ui.related}</h2><ul class="mt-3 space-y-2">${related}</ul></div>
+</div></article>`
+}
+
+const ldScript = (obj) =>
+  `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n    </script>`
+
+function guideJsonLd(slug, locale, url) {
+  const g = guideText(slug, locale)
+  const desc = seoByLocale[locale][guidesData.guides[slug].seo].description
+  const org = { '@type': 'Organization', name: 'Clipeo', url: ORIGIN + '/', logo: `${ORIGIN}/logo.png` }
+  return [
+    ldScript({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: g.title,
+      description: desc,
+      inLanguage: locale,
+      datePublished: guidesData.published,
+      dateModified: guidesData.modified,
+      mainEntityOfPage: url,
+      image: `${ORIGIN}/og-image.png`,
+      author: org,
+      publisher: org,
+    }),
+    ldScript({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: UI[locale].home, item: ORIGIN + localePath(locale, '/') },
+        { '@type': 'ListItem', position: 2, name: g.title, item: url },
+      ],
+    }),
+  ].join('\n    ')
+}
+
+// `/familia`: la familia de apps como lista de SoftwareApplication (datos de
+// src/data/family.json, los mismos que pintan la página, la portada y el footer).
+function familyJsonLd(locale) {
+  const t = i18nByLocale[locale].family
+  const apps = familyData.apps.map((a, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    item: {
+      '@type': 'SoftwareApplication',
+      name: a.name,
+      description: plain(a.tagline_key.split('.').reduce((o, k) => o?.[k], i18nByLocale[locale])),
+      applicationCategory: 'SportsApplication',
+      operatingSystem: a.id === 'stats' ? 'iPadOS, Android' : 'iOS, Android',
+      url: a.web,
+      image: ORIGIN + a.icon,
+      downloadUrl: a.appStore,
+      sameAs: [a.appStore, a.play, a.web],
+      offers: { '@type': 'Offer', price: '0', priceCurrency: plans.currency },
+      publisher: { '@type': 'Organization', name: 'Clipeo', url: ORIGIN + '/' },
+    },
+  }))
+  return ldScript({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: t.title,
+    itemListElement: apps,
+  })
+}
+
 for (const locale of ['es', 'en']) {
 for (const route of ALL) {
   const seo = seoByLocale[locale]
@@ -204,11 +317,135 @@ for (const route of ALL) {
   html = html.replace(OFFERS_ANCHOR, offersJson(locale))
 
   if (!html.includes(FAQ_MARKER)) throw new Error(`prerender: no encuentro ${FAQ_MARKER} en dist/index.html (ruta ${route.file})`)
-  html = html.replace(FAQ_MARKER, route.faq ? faqJsonLd(locale, route.faq) : '')
+  const extraLd = []
+  if (route.faq) extraLd.push(faqJsonLd(locale, route.faq))
+  if (route.guide) extraLd.push(guideJsonLd(route.guide, locale, url))
+  if (route.jsonld === 'family') extraLd.push(familyJsonLd(locale))
+  html = html.replace(FAQ_MARKER, extraLd.join('\n    '))
+  if (route.guide) {
+    // Cuerpo para rastreadores sin JS (ver `guideBodyHtml`). Exactamente un contenedor.
+    if (html.split('<div id="app"></div>').length !== 2) throw new Error(`prerender: esperaba un único <div id="app"></div> en dist/index.html (ruta ${route.file})`)
+    html = html.replace('<div id="app"></div>', () => `<div id="app">${guideBodyHtml(route.guide, locale)}</div>`)
+  }
 
   const outFile = locale === 'es' ? route.file : `en/${route.file}`
   mkdirSync(dirname(resolve(root, 'dist', outFile)), { recursive: true })
   writeFileSync(resolve(root, 'dist', outFile), html)
   console.log(`prerender: dist/${outFile}  ${path}`)
 }
+}
+
+// ---------------------------------------------------------------------------
+// dist/404.html — Vercel lo sirve con status 404 para cualquier URL que no case
+// con ningún fichero ni `rewrite` (por eso `vercel.json` ya NO tiene catch-all).
+// Es index.html con noindex y sin canonical a la portada; Vue arranca y el
+// router (`notFound`) pinta `NotFound.vue`.
+// ---------------------------------------------------------------------------
+{
+  let html = template
+  const t = esc(seoByLocale.es.notFound.title)
+  const d = esc(seoByLocale.es.notFound.description)
+  html = replace(html, /<title>[\s\S]*?<\/title>/, `<title>${t}</title>`, '<title>', '404.html')
+  html = replace(html, /<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${d}" />`, 'meta description', '404.html')
+  html = replace(html, /<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex, nofollow" />', 'meta robots', '404.html')
+  html = replace(html, /<link rel="canonical"[^>]*>\s*/, '', 'canonical', '404.html')
+  html = html.replace(OFFERS_ANCHOR, '"offers": []').replace(FAQ_MARKER, '')
+  writeFileSync(resolve(root, 'dist/404.html'), html)
+  console.log('prerender: dist/404.html')
+}
+
+// ---------------------------------------------------------------------------
+// dist/sitemap.xml — generado desde ROUTES (ya no hay fichero a mano). Cada
+// ruta aparece una vez por idioma, con hreflang recíproco.
+// ---------------------------------------------------------------------------
+{
+  const today = new Date().toISOString().slice(0, 10)
+  const urls = []
+  for (const route of ALL) {
+    for (const locale of ['es', 'en']) {
+      const loc = ORIGIN + localePath(locale, route.path)
+      const alts = [
+        ['es', ORIGIN + localePath('es', route.path)],
+        ['en', ORIGIN + localePath('en', route.path)],
+        ['x-default', ORIGIN + localePath('es', route.path)],
+      ]
+      urls.push(
+        `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${route.lastmod ?? today}</lastmod>\n` +
+          alts.map(([l, h]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${h}"/>`).join('\n') +
+          '\n  </url>',
+      )
+    }
+  }
+  writeFileSync(
+    resolve(root, 'dist/sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Generado por scripts/prerender-head.mjs desde ROUTES. No editar. -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`,
+  )
+  console.log(`prerender: dist/sitemap.xml (${urls.length} urls)`)
+}
+
+// ---------------------------------------------------------------------------
+// dist/llms-full.txt — versión extensa para motores generativos, generada
+// desde el FAQ de la portada y el contenido de las guías (nunca a mano).
+// ---------------------------------------------------------------------------
+{
+  const out = [
+    '# Clipeo — contenido completo / full content',
+    '',
+    `> Generado en el build desde src/i18n (FAQ) y src/data/guides.json. Resumen corto: ${ORIGIN}/llms.txt`,
+    '',
+  ]
+  for (const locale of ['es', 'en']) {
+    out.push(`# ${locale === 'es' ? 'ESPAÑOL' : 'ENGLISH'}`, '')
+    out.push(`## ${locale === 'es' ? 'Preguntas frecuentes' : 'Frequently asked questions'}`, '')
+    const faq = i18nByLocale[locale].home.faq
+    for (let n = 1; faq[`q${n}`]; n++) out.push(`### ${plain(faq[`q${n}`])}`, plain(faq[`a${n}`]), '')
+    out.push(`## ${locale === 'es' ? 'Guías' : 'Guides'}`, '')
+    for (const slug of GUIDE_SLUGS) {
+      const g = guideText(slug, locale)
+      out.push(`### ${g.title}`, `${ORIGIN}${localePath(locale, `/guias/${slug}`)}`, '', g.lead, '')
+      for (const sec of g.sections) {
+        out.push(`#### ${sec.h}`, '')
+        for (const p of sec.p ?? []) out.push(p, '')
+        for (const li of sec.ul ?? []) out.push(`- ${li}`)
+        ;(sec.ol ?? []).forEach((li, i) => out.push(`${i + 1}. ${li}`))
+        if (sec.ul || sec.ol) out.push('')
+      }
+    }
+  }
+  writeFileSync(resolve(root, 'dist/llms-full.txt'), out.join('\n'))
+  console.log('prerender: dist/llms-full.txt')
+}
+
+// ---------------------------------------------------------------------------
+// Comprobación contra vercel.json: sin catch-all, una ruta prerenderizada sin
+// su rewrite devolvería 404. Falla el build en vez de romper la ruta en prod.
+// ---------------------------------------------------------------------------
+{
+  const vercel = JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8'))
+  // Traducción mínima de la sintaxis de `source` de Vercel (`:p+`, `:p*`, `:p`) a RegExp.
+  const toRe = (src) => new RegExp('^' + src.replace(/:\w+\+/g, '.+').replace(/:\w+\*/g, '.*').replace(/:\w+/g, '[^/]+') + '$')
+  const rewrites = vercel.rewrites.map((r) => ({ re: toRe(r.source), dest: r.destination }))
+  const resolveRewrite = (path) => {
+    for (const { re, dest } of rewrites) {
+      const m = re.exec(path)
+      if (m) return dest.replace(/\$(\d)/g, (_, i) => m[Number(i)])
+    }
+    return null
+  }
+  for (const route of ROUTES) {
+    for (const locale of ['es', 'en']) {
+      const path = localePath(locale, route.path)
+      const want = '/' + (locale === 'es' ? route.file : `en/${route.file}`)
+      const got = resolveRewrite(path)
+      if (got !== want) throw new Error(`prerender: vercel.json no reescribe ${path} a ${want} (resuelve a ${got}). Añádela a la rewrite de rutas estáticas.`)
+      if (!existsSync(resolve(root, 'dist', want.slice(1)))) throw new Error(`prerender: falta dist${want}`)
+    }
+  }
+  if (resolveRewrite('/en') !== '/en/index.html') throw new Error('prerender: vercel.json no reescribe /en a /en/index.html')
+  if (vercel.rewrites.some((r) => r.source === '/(.*)')) throw new Error('prerender: vercel.json vuelve a tener la catch-all /(.*): las URLs inventadas dejarían de dar 404')
+  // Rutas dinámicas de la SPA: han de seguir llegando a index.html.
+  for (const p of ['/stats/abc', '/stats/abc/players', '/en/stats/abc', '/team/abc', '/en/team/abc', '/overlay/abc', '/montaje/abc', '/en/montaje/abc', '/codigo/abc', '/en/codigo/abc', '/auth/action', '/en/auth/action', '/AbCdEfGhIjKlMnOpQrSt']) {
+    if (resolveRewrite(p) !== '/index.html') throw new Error(`prerender: vercel.json no reescribe la ruta dinámica ${p} a /index.html`)
+  }
+  console.log('prerender: vercel.json OK (rewrites cubren ROUTES y rutas dinámicas)')
 }

@@ -28,41 +28,49 @@
             </button>
         </div>
 
-        <!-- Reproductor: no se monta (ni carga la API de YouTube) hasta que el
-             panel entra en pantalla o se pulsa un ▶/el placeholder. -->
+        <!-- Reproductor: con consentimiento de contenido multimedia se monta en
+             cuanto hay `video` (sin clic). En directo arranca silenciado (los
+             navegadores bloquean el autoplay con sonido). Sin consentimiento:
+             placeholder, y nada de YouTube se descarga. -->
         <YouTubePlayer
-            v-if="mounted && source"
+            v-if="source && media"
             ref="player"
-           
             :video-id="source.id"
+            :autoplay="autoplayLive"
+            :muted="autoplayLive"
+            @state="onState"
             @clip-end="onClipEnd"
             @seek-failed="notice = 'seek'"
             @error="onError"
         />
-        <button
-            v-else
-            type="button"
-            class="w-full aspect-video rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-slate-300"
-            :aria-label="$t('video.play')"
-            @click="mount()"
-        >
-            <i class="bi bi-play-circle text-5xl"></i>
-        </button>
+        <VideoConsent v-else-if="!media" @accepted="onAccepted" />
 
         <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
                 <input v-model="chain" type="checkbox" class="accent-[#7ac943]" />
                 {{ $t('video.chain') }}
             </label>
-            <button
-                v-if="isLiveNow"
-                type="button"
-                class="btn-ghost text-xs px-3 py-1.5"
-                @click="goLive"
-            >
-                {{ $t('video.goLive') }}
-            </button>
+            <div class="flex items-center gap-2">
+                <button
+                    v-if="muted && media"
+                    type="button"
+                    class="btn-primary !px-3 !py-1.5 text-xs pressable"
+                    @click="unmute"
+                >
+                    <i class="bi bi-volume-mute-fill mr-1" aria-hidden="true"></i>{{ $t('video.unmute') }}
+                </button>
+                <button
+                    v-if="isLiveNow"
+                    type="button"
+                    class="btn-ghost text-xs px-3 py-1.5"
+                    @click="goLive"
+                >
+                    {{ $t('video.goLive') }}
+                </button>
+            </div>
         </div>
+
+        <p v-if="isLiveNow && !source?.live" class="text-xs text-slate-400">{{ $t('video.upcoming') }}</p>
 
         <p v-if="notice === 'seek'" class="text-xs text-yellow-300/90">{{ $t('video.noDvr') }}</p>
         <p v-else-if="notice === 'error'" class="text-xs text-yellow-300/90">
@@ -79,8 +87,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import YouTubePlayer from "./YouTubePlayer.vue";
+import VideoConsent from "./VideoConsent.vue";
+import { useConsent } from "../composables/useConsent";
 import type { MatchVideo } from "../interfaces/firestore";
 
 const props = defineProps<{
@@ -93,34 +103,54 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: "playing", id: string | null): void }>();
 
+const { media } = useConsent();
 const root = ref<HTMLElement | null>(null);
+// ▶ / "ir al directo" pulsado antes de consentir: se ejecuta al aceptar.
+let pending: { kind: "point"; id: string } | { kind: "live" } | null = null;
 const player = ref<InstanceType<typeof YouTubePlayer> | null>(null);
-const mounted = ref(false);
-const sel = ref(0);
 const chain = ref(false);
 const notice = ref<"" | "seek" | "error">("");
-let io: IntersectionObserver | null = null;
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 let currentId: string | null = null;
 
-const source = computed(() => props.video.sources[sel.value] ?? props.video.sources[0]);
-const isLiveNow = computed(() => !!source.value?.live && props.matchLive);
-
-const mount = async () => {
-    if (mounted.value) return;
-    mounted.value = true;
-    io?.disconnect();
-    await nextTick();
+// En directo la fuente inicial es la más reciente (el enlace pegado el último);
+// en partido terminado, la primera.
+const initialSel = (): number => {
+    const srcs = props.video.sources;
+    if (!props.matchLive) return 0;
+    for (let i = srcs.length - 1; i >= 0; i--) if (srcs[i].live) return i;
+    return srcs.length - 1;
 };
+const sel = ref(Math.max(0, initialSel()));
+const source = computed(() => props.video.sources[sel.value] ?? props.video.sources[0]);
+// `source.live` es false mientras la emisión no tiene `actual_start`: el directo
+// se decide por "partido en vivo + hay fuente".
+const isLiveNow = computed(() => !!source.value && props.matchLive);
+// Autoplay silenciado solo en directo y si el usuario no pide menos movimiento.
+const reduceMotion = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const autoplayLive = props.matchLive && !reduceMotion;
+const muted = ref(autoplayLive);
 
-onMounted(() => {
-    if (typeof IntersectionObserver === "undefined") { mounted.value = true; return; }
-    io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) void mount();
-    }, { rootMargin: "200px" });
-    if (root.value) io.observe(root.value);
+const onState = () => { muted.value = player.value?.isMuted() ?? false; };
+const unmute = () => { player.value?.unMute(); muted.value = false; };
+
+/** Lleva el aviso a la vista (respeta reduced-motion). */
+const askConsent = async () => {
+    await nextTick();
+    root.value?.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+};
+// El consentimiento puede llegar del placeholder o del banner/footer.
+watch(media, async (ok) => {
+    if (!ok) return;
+    await nextTick();
+    const p = pending;
+    pending = null;
+    if (p?.kind === "point") await startClip(p.id);
+    else if (p?.kind === "live") await goLive();
 });
-onBeforeUnmount(() => { io?.disconnect(); if (noticeTimer) clearTimeout(noticeTimer); });
+const onAccepted = () => { /* el `watch(media)` ejecuta lo pendiente */ };
+
+onBeforeUnmount(() => { if (noticeTimer) clearTimeout(noticeTimer); });
 
 // Los avisos suaves se apagan solos.
 watch(notice, (n) => {
@@ -140,12 +170,12 @@ const pickSource = async (i: number) => {
     emit("playing", null);
     await nextTick();
     // Sin clip: abre la fuente nueva en su inicio (VOD) o en el vivo.
-    if (mounted.value) await player.value?.loadVideo(props.video.sources[i].id);
+    await player.value?.loadVideo(props.video.sources[i].id);
 };
 
 const goLive = async () => {
+    if (!media.value) { pending = { kind: "live" }; void askConsent(); return; }
     notice.value = "";
-    await mount();
     currentId = null;
     emit("playing", null);
     if (source.value) await player.value?.loadVideo(source.value.id);
@@ -155,10 +185,10 @@ const startClip = async (id: string) => {
     const c = props.video.points[id];
     const src = c ? props.video.sources[c.s] : undefined;
     if (!c || !src) return;
+    if (!media.value) { pending = { kind: "point", id }; void askConsent(); return; }
     notice.value = "";
     const si = c.s;
     if (sel.value !== si) sel.value = si;
-    await mount();
     await nextTick();
     currentId = id;
     emit("playing", id);

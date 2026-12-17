@@ -1,5 +1,29 @@
 {
   "seo": {
+    "guideStats": {
+      "title": "Volleyball statistics: what to track and how — Clipeo",
+      "description": "Volleyball statistics guide: attack efficiency, positive reception, side-out, break point and rotations, and how to capture them with Clipeo."
+    },
+    "guideObs": {
+      "title": "Live volleyball scoreboard with OBS and YouTube — Clipeo",
+      "description": "How to put a volleyball match scoreboard over your YouTube live stream with OBS Studio or PRISM using the Clipeo transparent overlay."
+    },
+    "guideRotations": {
+      "title": "Volleyball rotations: order and positional faults — Clipeo",
+      "description": "How players rotate in volleyball, what rotation and positional faults are, and how to analyse per-rotation performance with Clipeo."
+    },
+    "family": {
+      "title": "The Clipeo family: stats, rota and scoreboard",
+      "description": "Clipeo volleyball apps: clipeo stats for statistics, clipeo rota for the lineup sheet and clipeo scoreboard for the courtside scoreboard."
+    },
+    "legalNotice": {
+      "title": "Legal notice — Clipeo",
+      "description": "Identification details of the Clipeo owner, purpose of the site, intellectual property and applicable law (Spanish LSSI-CE)."
+    },
+    "notFound": {
+      "title": "Page not found — Clipeo",
+      "description": "The page you are looking for does not exist or has moved."
+    },
     "home": {
       "title": "Clipeo — Live volleyball stats app for iPad and Android",
       "description": "Volleyball statistics app for iPad and Android. Track the match even offline, share live statistics and analyse every set. Free to start."
@@ -71,6 +95,10 @@
       "terms": "Terms",
       "contact": "Contact",
       "deleteAccount": "Delete account",
+      "family": "Clipeo family",
+      "familyAll": "All apps",
+      "legalNotice": "Legal notice",
+      "instagramAria": "Clipeo on Instagram (opens in a new tab)",
       "rights": "© {year} Clipeo. All rights reserved.",
       "madeFor": "Built for teams that compete",
       "pricing": "Pricing and plans"
@@ -454,7 +482,66 @@
     "goLive": "Go to live",
     "noDvr": "Couldn't rewind: this live stream doesn't allow going back. You'll be able to watch the point once the recording is published.",
     "embedError": "YouTube doesn't allow playing this video here.",
-    "openYoutube": "Open on YouTube"
+    "openYoutube": "Open on YouTube",
+    "unmute": "Turn sound on",
+    "upcoming": "If the live stream has not started yet, you will see the YouTube countdown and it will start by itself."
+  },
+  "share": {
+      "button": "Share",
+      "aria": "Share this page",
+      "copied": "Link copied",
+      "matchText": "{team} vs {rival} — follow the match and its stats on Clipeo 🏐",
+      "teamText": "Follow {team} on Clipeo: live results and stats 🏐"
+  },
+  "consent": {
+    "bannerTitle": "Cookies and YouTube content",
+    "bannerText": "We use necessary technical storage and, only if you allow it, load YouTube videos (which may store cookies on your device). We use no analytics and no advertising.",
+    "more": "More information",
+    "acceptAll": "Accept all",
+    "rejectAll": "Reject all",
+    "configure": "Customize",
+    "panelTitle": "Cookie settings",
+    "panelIntro": "Choose which categories you allow. You can change this any time from \"Cookie settings\" in the footer.",
+    "save": "Save",
+    "back": "Back",
+    "close": "Close",
+    "alwaysOn": "Always on",
+    "configureLink": "Cookie settings",
+    "cat": {
+      "necessary": { "name": "Necessary", "desc": "Chosen language, statistics cache, training progress and this consent record itself. They cannot be turned off." },
+      "media": { "name": "Media content (YouTube)", "desc": "Allows embedded YouTube videos to load (enhanced privacy mode). YouTube (Google) may store cookies or data on your device." },
+      "analytics": { "name": "Analytics", "desc": "Anonymous measurement of website usage." }
+    },
+    "video": {
+      "title": "YouTube video",
+      "notice": "This video is from YouTube, which may store cookies on your device.",
+      "allow": "Allow YouTube content"
+    },
+    "policyTitle": "Cookie policy",
+    "policyIntro": "This website uses no first-party cookies and no analytics, and shows no advertising. The only thing we store in your browser is local storage (localStorage): the language you chose, the cache of the match statistics you look at (so they are not downloaded again), your progress on the training page (which steps you completed) and your cookie choice (key vsl-consent, 13 months). You can remove all of it by clearing the site data in your browser. Details in the cookie policy on this page (#cookies).",
+    "policyYoutube": "YouTube videos are served by YouTube (Google Ireland Limited) as a third party and only load if you accept the media content category. Its policy:",
+    "policyChange": "You can change or withdraw your consent at any time; your choice is kept for 13 months and then you will be asked again.",
+    "table": {
+      "key": "Key",
+      "purposeHead": "Purpose",
+      "category": "Category",
+      "durationHead": "Duration",
+      "party": "Owner",
+      "first": "First party",
+      "third": "Third party (Google)",
+      "purpose": {
+        "consent": "Remember your cookie choice.",
+        "locale": "Remember the language you chose.",
+        "cache": "Cache of the statistics of the matches you view.",
+        "course": "Progress on the training page.",
+        "youtube": "Play embedded YouTube videos (cookies and device data under its policy)."
+      },
+      "duration": {
+        "months13": "13 months",
+        "persistent": "Until you clear site data",
+        "youtube": "Per YouTube"
+      }
+    }
   },
   "montage": {
     "loading": "Loading montage",
@@ -612,7 +699,7 @@
   "privacy": {
     "docTitle": "Privacy Policy — Clipeo",
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: October 13, 2026",
+    "lastUpdated": "Last updated: December 17, 2026",
     "sections": [
       {
         "paragraphs": [
@@ -659,28 +746,44 @@
       {
         "heading": "Advertising, analytics and third parties",
         "paragraphs": [
-          "Clipeo shows no ads, uses no third-party analytics, and we never sell or share your data. We use Firebase (Google) and Supabase solely as data processors to provide the live sharing, sync and backup features you enable; your data travels encrypted (HTTPS). Payments for subscriptions and in-app purchases are processed by Apple through the App Store, or by Google through Google Play, depending on which platform you installed Clipeo from: we never see or store your card details. Your subscription status is verified on our server (Supabase), tied to your account, to enable the corresponding features.",
+          "Clipeo shows no ads, uses no third-party analytics, and we never sell or share your data. We use Firebase (Google) and Supabase solely as data processors to provide the live sharing, sync and backup features you enable; your data travels encrypted (HTTPS). Firebase (Google) and Supabase act as data processors; they may process data on servers outside the European Union with the safeguards provided by the GDPR (standard contractual clauses). YouTube (Google Ireland Limited) acts as an independent third party only if you allow YouTube content. Payments for subscriptions and in-app purchases are processed by Apple through the App Store, or by Google through Google Play, depending on which platform you installed Clipeo from: we never see or store your card details. Your subscription status is verified on our server (Supabase), tied to your account, to enable the corresponding features.",
           "Crash reports (optional): if you explicitly agree to it in the app, when Clipeo closes unexpectedly we receive an automatic technical report through Firebase Crashlytics (Google): what the app was doing at that moment, the device model, the system version and the app version. It is off by default and you can turn it on or off at any time in settings. No player data ever travels in these reports: no names, numbers, birthdays or photos."
         ]
       },
       {
         "heading": "Cookies and local storage",
         "paragraphs": [
-          "This website uses no cookies. We also use no analytics, no advertising and no third-party service that tracks your browsing, so there is nothing to consent to and you will not see a cookie banner.",
-          "The only thing we store in your browser is local storage, with a strictly technical purpose: remembering the language you chose and caching the statistics of the matches you look at, so the page does not have to download them again. That data never leaves your device, cannot identify you, and you can remove it by clearing the site data in your browser."
+          "This website uses no first-party cookies and no analytics, and shows no advertising. The only thing we store in your browser is local storage (localStorage), with a strictly technical purpose and never leaving your device: the language you chose, the cache of the match statistics you look at (so they are not downloaded again) and your progress on the training page (which steps you completed). You can remove all of it by clearing the site data in your browser.",
+          "YouTube videos: some matches and montages include a YouTube video, embedded in enhanced privacy mode (youtube-nocookie.com). It only loads if you accepted media content in the cookie banner; it then loads when you open the match or montage page. YouTube (Google Ireland Limited) may store or read data on your device under its policy: policies.google.com/privacy. You can change your choice in \"Cookie settings\" (footer)."
+        ]
+      },
+      {
+        "heading": "Legal basis and purposes",
+        "paragraphs": [
+          "We process data only for these purposes and on these GDPR legal bases:"
+        ],
+        "list": [
+          "Managing your account, sync, backup, subscriptions and the live sharing you turn on: performance of a contract or of steps you request (art. 6.1.b).",
+          "Publishing live statistics and a team's public page: the decision belongs to the controller (club or coach), who must have the appropriate legal basis, including the consent of parents or guardians in the case of minors.",
+          "Crash reports (Firebase Crashlytics): your consent, requested in the app and off by default (art. 6.1.a).",
+          "Loading YouTube videos on this website: your consent in the cookie banner (art. 6.1.a).",
+          "Answering your enquiries and requests by email and keeping the service secure: legitimate interest (art. 6.1.f) and, where applicable, compliance with legal obligations (art. 6.1.c)."
         ]
       },
       {
         "heading": "Retention and deletion",
         "paragraphs": [
           "We keep your account data for as long as the account exists. You can delete it, along with your backups and synced data, at any time — see how in Delete account (clipeostats.com/delete-account).",
-          "The statistics you publish live are kept for as long as the team exists in the app, so you can browse previous seasons from this website. When you delete a team, its published matches and its public page are deleted automatically."
+          "The statistics you publish live are kept for as long as the team exists in the app, so you can browse previous seasons from this website. When you delete a team, its published matches and its public page are deleted automatically.",
+          "Retention periods: account data, backups and synced data, while the account exists and up to 30 days after you ask for deletion; statistics published live, while the team exists in the app; crash reports, the period applied by Firebase Crashlytics (up to 90 days); emails you send us, as long as needed to handle your enquiry; and what is stored in your browser, until you delete it."
         ]
       },
       {
         "heading": "Your rights",
         "paragraphs": [
-          "You can exercise your rights of access, rectification and erasure over your personal data by writing to hola{'@'}clipeostats.com."
+          "You can exercise your rights of access, rectification, erasure, objection, restriction of processing and portability by writing to hola{'@'}clipeostats.com; we will reply within one month. If your request concerns player data, it is for your club or coach (the controller) to handle it, and we will help them as data processors.",
+          "You can withdraw any consent you gave at any time (crash reports in the app settings, YouTube content in \"Cookie settings\") without affecting processing carried out before.",
+          "If you believe we are not processing your data in accordance with the regulations, you have the right to lodge a complaint with the Spanish Data Protection Agency (aepd.es)."
         ]
       },
       {
@@ -941,6 +1044,76 @@
       "button": "Download match",
       "markDone": "Mark as done"
     }
+  },
+  "family": {
+    "eyebrow": "Clipeo family",
+    "title": "One app for every moment of the match",
+    "subtitle": "Clipeo is a family of volleyball apps. Each one does a single thing well, and all share the same brand, judgement and attention to detail.",
+    "stats": {
+      "tagline": "Live volleyball statistics for iPad and Android: capture every action, share the score and analyse every set."
+    },
+    "rota": {
+      "tagline": "Replaces the paper lineup sheet the coach hands in before every set. Turn the rotation with a tap and share it by QR code."
+    },
+    "scoreboard": {
+      "tagline": "Full-screen volleyball scoreboard for courtside use: tap to add, swipe to subtract, with a set counter."
+    },
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "web": "Visit website",
+    "current": "You are here",
+    "stripTitle": "More Clipeo apps",
+    "stripAll": "See the whole family",
+    "iconAlt": "{name} icon",
+    "faqTitle": "Quick questions",
+    "q1": "Do I have to use all three apps?",
+    "a1": "No. Each app works on its own and does not need the others. clipeo stats is for statistics, clipeo rota for the lineup sheet and clipeo scoreboard for the courtside scoreboard."
+  },
+  "guides": {
+    "eyebrow": "Guides",
+    "breadcrumbHome": "Home",
+    "breadcrumbGuides": "Guides",
+    "published": "Published",
+    "updated": "Updated",
+    "related": "Keep reading",
+    "ctaTitle": "Try it in a real match",
+    "ctaText": "Download Clipeo and log your next match, even offline.",
+    "ctaLive": "View live stats",
+    "navLabel": "Breadcrumb"
+  },
+  "legalNotice": {
+    "eyebrow": "Legal",
+    "title": "Legal notice",
+    "lastUpdated": "Last updated: December 2026",
+    "intro": "In compliance with article 10 of Spanish Law 34/2002 of 11 July on information society services and electronic commerce (LSSI-CE), the following identification details of the owner of this website are provided.",
+    "ownerTitle": "Owner details",
+    "owner": "Owner",
+    "nif": "Tax ID (NIF)",
+    "address": "Address",
+    "email": "Email",
+    "domain": "Website",
+    "ownerNote": "Natural person acting in a personal capacity.",
+    "purposeTitle": "Purpose",
+    "purposeText": "This website is the showcase of the Clipeo app and the public viewer for live volleyball statistics. It lets you learn about the app, check its plans and follow matches shared from the app with a code, without signing up.",
+    "useTitle": "Terms of use",
+    "useText": "Accessing and using the site means accepting the terms of use published on the Terms of use page. Users agree to use the site lawfully and not to harm its operation.",
+    "ipTitle": "Intellectual and industrial property",
+    "ipText": "The Clipeo brand, logo, texts, design, code and the rest of the site content belong to the owner or are used under licence. Reproduction, distribution or transformation without express authorisation is prohibited. Match data belongs to the teams that share it.",
+    "liabilityTitle": "Liability",
+    "liabilityText": "The owner does not guarantee continuous availability of the site or the absence of errors, and is not responsible for the content of third-party sites linked from here.",
+    "dataTitle": "Data protection",
+    "dataText": "Personal data is processed in accordance with the site Privacy policy. You can exercise your rights by writing to the email address above.",
+    "lawTitle": "Governing law and jurisdiction",
+    "lawText": "This notice is governed by Spanish law. Any dispute will be heard by the courts that have jurisdiction under the applicable rules, including the consumer venue where relevant.",
+    "privacyLink": "Privacy policy",
+    "termsLink": "Terms of use"
+  },
+  "notFound": {
+    "eyebrow": "Error 404",
+    "title": "We could not find this page",
+    "text": "The address you opened does not exist or has changed. If you were looking for a match, type its code and we will open it.",
+    "home": "Go to the home page",
+    "live": "Watch live"
   },
   "common": {
     "appStore": "App Store",

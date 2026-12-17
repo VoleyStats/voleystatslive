@@ -90,7 +90,7 @@
 // consecutivos → solo `seekTo` en el activo. No reutiliza `YouTubePlayer.vue`
 // porque necesita controlar dos instancias a la vez.
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { loadYouTubeApi, YT_STATE, type YTPlayer } from "../utils/youtubeApi";
+import { loadYouTubeApi, YT_HOST, YT_STATE, type YTPlayer } from "../utils/youtubeApi";
 import type { MontageClip } from "../interfaces/firestore";
 
 const RATES = [0.25, 0.5, 1, 1.5, 2];
@@ -345,6 +345,7 @@ onMounted(async () => {
             if (!s.host) return;
             s.vid = first.v;
             s.player = new YT.Player(s.host, {
+                host: YT_HOST,
                 videoId: first.v,
                 playerVars: {
                     playsinline: 1,

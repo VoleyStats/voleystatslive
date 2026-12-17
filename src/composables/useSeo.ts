@@ -20,6 +20,7 @@
 import { watch } from "vue";
 import type { Router } from "vue-router";
 import { i18n } from "../i18n";
+import guidesData from "../data/guides.json";
 
 // Único sitio donde vive el dominio público en runtime — la fuente real es
 // VITE_SITE_ORIGIN. `TeamCode.vue` ya avisa de que "el dominio ha cambiado ya
@@ -59,7 +60,11 @@ function applySeo(router: Router) {
     const route = router.currentRoute.value;
     const meta = route.meta as SeoMeta;
     const t = i18n.global.t;
-    const base = meta.seo ?? "home";
+    // Las guias comparten ruta y componente: la clave `seo.*` sale del slug.
+    const guides = guidesData.guides as Record<string, { seo: string }>;
+    const base = meta.seo === "guide"
+        ? (guides[String(route.params.slug)]?.seo ?? "home")
+        : (meta.seo ?? "home");
 
     // OJO al escribir estas cadenas en los JSON de i18n: NUNCA metas "|". Es
     // el separador de plurales de vue-i18n, que parte el mensaje en formas y

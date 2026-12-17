@@ -66,6 +66,32 @@ Allow: /
 Disallow: /stats/
 Disallow: /team/
 
+# Bots de PREVISUALIZACION social (WhatsApp, X, iMessage, Slack...): pueden leer
+# /stats/ y /team/ para pintar el preview del enlace (titulo + marcador, sin
+# nombres de jugadoras; lo sirve middleware.ts). Esas paginas siguen siendo
+# `noindex`, asi que no entran en buscadores aunque el bot las lea. Un grupo
+# con su user-agent sustituye al `*`, por eso se repite el resto de reglas.
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Slackbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: TelegramBot
+Allow: /
+
+User-agent: Discordbot
+Allow: /
+
 # Fichero estático: el dominio no puede leer VITE_SITE_ORIGIN (fuente única,
 # ver src/composables/useSeo.ts). Si vuelve a cambiar, tocar aquí a mano.
 Sitemap: https://clipeostats.com/sitemap.xml

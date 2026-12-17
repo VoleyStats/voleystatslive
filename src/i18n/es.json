@@ -1,5 +1,29 @@
 {
   "seo": {
+    "guideStats": {
+      "title": "Estadísticas de voleibol: qué medir y cómo — Clipeo",
+      "description": "Guía de estadísticas de voleibol: eficiencia de ataque, recepción positiva, side-out, break point y rotaciones, y cómo capturarlas con Clipeo."
+    },
+    "guideObs": {
+      "title": "Marcador de voleibol en directo con OBS y YouTube — Clipeo",
+      "description": "Cómo poner el marcador de un partido de voleibol sobre tu directo de YouTube con OBS Studio o PRISM usando el overlay transparente de Clipeo."
+    },
+    "guideRotations": {
+      "title": "Rotaciones en voleibol: orden y faltas de posición — Clipeo",
+      "description": "Cómo rotan las jugadoras en voleibol, qué son la falta de rotación y la de posición, y cómo analizar el rendimiento por rotación con Clipeo."
+    },
+    "family": {
+      "title": "La familia Clipeo: stats, rota y scoreboard",
+      "description": "Las apps de voleibol de Clipeo: clipeo stats para estadísticas, clipeo rota para la hoja de rotación y clipeo scoreboard para el marcador en pista."
+    },
+    "legalNotice": {
+      "title": "Aviso legal — Clipeo",
+      "description": "Datos identificativos del titular de Clipeo, objeto del sitio, propiedad intelectual y legislación aplicable (LSSI-CE)."
+    },
+    "notFound": {
+      "title": "Página no encontrada — Clipeo",
+      "description": "La página que buscas no existe o ha cambiado de dirección."
+    },
     "home": {
       "title": "Clipeo — App de estadísticas de voleibol en directo para iPad y Android",
       "description": "App de estadísticas de voleibol para iPad y Android. Anota el partido incluso sin conexión, comparte las estadísticas en directo y analiza cada set. Gratis para empezar."
@@ -71,6 +95,10 @@
       "terms": "Términos",
       "contact": "Contacto",
       "deleteAccount": "Eliminar cuenta",
+      "family": "Familia Clipeo",
+      "familyAll": "Todas las apps",
+      "legalNotice": "Aviso legal",
+      "instagramAria": "Clipeo en Instagram (se abre en una pestaña nueva)",
       "rights": "© {year} Clipeo. Todos los derechos reservados.",
       "madeFor": "Hecho para equipos que compiten",
       "pricing": "Precios y planes"
@@ -454,7 +482,66 @@
     "goLive": "Ir al directo",
     "noDvr": "No se ha podido retroceder: este directo no permite volver atrás. Verás el punto cuando se publique la grabación.",
     "embedError": "YouTube no permite reproducir este vídeo aquí.",
-    "openYoutube": "Abrir en YouTube"
+    "openYoutube": "Abrir en YouTube",
+    "unmute": "Activar sonido",
+    "upcoming": "Si el directo aún no ha empezado, verás la cuenta atrás de YouTube y arrancará solo."
+  },
+  "share": {
+      "button": "Compartir",
+      "aria": "Compartir esta página",
+      "copied": "Enlace copiado",
+      "matchText": "{team} vs {rival} — sigue el partido y sus estadísticas en Clipeo 🏐",
+      "teamText": "Sigue a {team} en Clipeo: resultados y estadísticas en directo 🏐"
+  },
+  "consent": {
+    "bannerTitle": "Cookies y contenido de YouTube",
+    "bannerText": "Usamos almacenamiento técnico necesario y, solo si lo permites, cargamos vídeos de YouTube (que puede guardar cookies en tu dispositivo). No usamos analítica ni publicidad.",
+    "more": "Más información",
+    "acceptAll": "Aceptar todo",
+    "rejectAll": "Rechazar todo",
+    "configure": "Configurar",
+    "panelTitle": "Configurar cookies",
+    "panelIntro": "Elige qué categorías permites. Puedes cambiarlo cuando quieras desde «Configurar cookies» en el pie de página.",
+    "save": "Guardar",
+    "back": "Volver",
+    "close": "Cerrar",
+    "alwaysOn": "Siempre activas",
+    "configureLink": "Configurar cookies",
+    "cat": {
+      "necessary": { "name": "Necesarias", "desc": "Idioma elegido, caché de estadísticas, progreso de la formación y este propio registro de consentimiento. No se pueden desactivar." },
+      "media": { "name": "Contenido multimedia (YouTube)", "desc": "Permite cargar vídeos de YouTube incrustados (modo de privacidad mejorada). YouTube (Google) puede guardar cookies o datos en tu dispositivo." },
+      "analytics": { "name": "Analítica", "desc": "Medición anónima de uso de la web." }
+    },
+    "video": {
+      "title": "Vídeo de YouTube",
+      "notice": "Este vídeo es de YouTube, que puede guardar cookies en tu dispositivo.",
+      "allow": "Permitir contenido de YouTube"
+    },
+    "policyTitle": "Política de cookies",
+    "policyIntro": "Esta web no usa cookies propias ni analítica. Esto es todo lo que se guarda en tu dispositivo:",
+    "policyYoutube": "Los vídeos de YouTube los sirve YouTube (Google Ireland Limited) como tercero y solo se cargan si aceptas la categoría de contenido multimedia. Su política:",
+    "policyChange": "Puedes cambiar o retirar tu consentimiento en cualquier momento; la decisión se guarda 13 meses y después se te volverá a preguntar.",
+    "table": {
+      "key": "Clave",
+      "purposeHead": "Finalidad",
+      "category": "Categoría",
+      "durationHead": "Duración",
+      "party": "Titular",
+      "first": "Propia",
+      "third": "Tercero (Google)",
+      "purpose": {
+        "consent": "Recordar tu decisión sobre cookies.",
+        "locale": "Recordar el idioma elegido.",
+        "cache": "Caché de estadísticas de los partidos consultados.",
+        "course": "Progreso en la página de la formación.",
+        "youtube": "Reproducir vídeos incrustados de YouTube (cookies y datos del dispositivo según su política)."
+      },
+      "duration": {
+        "months13": "13 meses",
+        "persistent": "Hasta que borres los datos del sitio",
+        "youtube": "Según YouTube"
+      }
+    }
   },
   "montage": {
     "loading": "Cargando montaje",
@@ -612,7 +699,7 @@
   "privacy": {
     "docTitle": "Política de privacidad — Clipeo",
     "title": "Política de privacidad",
-    "lastUpdated": "Última actualización: 13 de octubre de 2026",
+    "lastUpdated": "Última actualización: 17 de diciembre de 2026",
     "sections": [
       {
         "paragraphs": [
@@ -659,28 +746,44 @@
       {
         "heading": "Publicidad, analítica y terceros",
         "paragraphs": [
-          "Clipeo no muestra publicidad, no utiliza analítica de terceros, y no vendemos ni cedemos tus datos. Usamos Firebase (Google) y Supabase únicamente como encargados del tratamiento para prestar las funciones de directo, sincronización y copia de seguridad que actives tú; tus datos viajan cifrados (HTTPS). Los pagos de suscripciones y compras dentro de la app los procesa Apple a través del App Store, o Google a través de Google Play, según la plataforma desde la que instales Clipeo: nunca vemos ni almacenamos datos de tu tarjeta. El estado de tu suscripción se verifica en nuestro servidor (Supabase), asociado a tu cuenta, para activar las funciones correspondientes.",
+          "Clipeo no muestra publicidad, no utiliza analítica de terceros, y no vendemos ni cedemos tus datos. Usamos Firebase (Google) y Supabase únicamente como encargados del tratamiento para prestar las funciones de directo, sincronización y copia de seguridad que actives tú; tus datos viajan cifrados (HTTPS). Firebase (Google) y Supabase actúan como encargados del tratamiento; pueden tratar datos en servidores situados fuera de la Unión Europea con las garantías previstas en el RGPD (cláusulas contractuales tipo). YouTube (Google Ireland Limited) actúa como tercero independiente solo si permites el contenido de YouTube. Los pagos de suscripciones y compras dentro de la app los procesa Apple a través del App Store, o Google a través de Google Play, según la plataforma desde la que instales Clipeo: nunca vemos ni almacenamos datos de tu tarjeta. El estado de tu suscripción se verifica en nuestro servidor (Supabase), asociado a tu cuenta, para activar las funciones correspondientes.",
           "Informes de fallos (opcionales): si lo aceptas expresamente en la app, cuando Clipeo se cierra de forma inesperada recibimos un informe técnico automático a través de Firebase Crashlytics (Google): qué estaba haciendo la app en ese momento, el modelo del dispositivo, la versión del sistema y la de la app. Está desactivado por defecto y puedes activarlo o desactivarlo cuando quieras desde los ajustes. En esos informes nunca viaja ningún dato de las jugadoras: ni nombres, ni dorsales, ni fechas de nacimiento, ni fotos."
         ]
       },
       {
         "heading": "Cookies y almacenamiento local",
         "paragraphs": [
-          "Esta web no utiliza cookies. Tampoco usamos analítica, publicidad ni ningún servicio de terceros que rastree tu navegación, así que no hay nada que consentir y no verás ningún aviso de cookies.",
-          "Lo único que guardamos en tu navegador es almacenamiento local (localStorage) con una función estrictamente técnica: recordar el idioma que elegiste y guardar en caché las estadísticas de los partidos que consultas, para que la página no tenga que descargarlas otra vez. Esos datos no salen de tu dispositivo, no permiten identificarte y puedes borrarlos vaciando los datos del sitio en tu navegador."
+          "Esta web no utiliza cookies propias ni analítica, y no muestra publicidad. Lo único que guardamos en tu navegador es almacenamiento local (localStorage): el idioma que elegiste, la caché de las estadísticas de los partidos que consultas (para no descargarlas otra vez), tu progreso en la página de la formación (qué pasos has completado) y tu elección sobre cookies (clave vsl-consent, 13 meses). Puedes borrarlo todo vaciando los datos del sitio en tu navegador. Detalle en la política de cookies de esta página (#cookies).",
+          "Vídeos de YouTube: algunos partidos y montajes incluyen vídeo de YouTube, que se incrusta en modo de privacidad mejorada (youtube-nocookie.com). Solo se carga si has aceptado el contenido multimedia en el banner de cookies; entonces se carga al abrir la página del partido o montaje. YouTube (Google Ireland Limited) puede almacenar o leer datos en tu dispositivo conforme a su política: policies.google.com/privacy. Puedes cambiar tu decisión en «Configurar cookies» (pie de página)."
+        ]
+      },
+      {
+        "heading": "Base jurídica y finalidades",
+        "paragraphs": [
+          "Tratamos los datos solo para estas finalidades y con estas bases jurídicas del RGPD:"
+        ],
+        "list": [
+          "Gestionar tu cuenta, la sincronización, la copia de seguridad, las suscripciones y el directo que activas: ejecución del contrato o de las medidas que solicitas (art. 6.1.b).",
+          "Publicar estadísticas en directo y la página pública de un equipo: la decisión es del responsable (club o entrenador), que debe contar con la base legitimadora adecuada, incluido el consentimiento de madres, padres o tutores en el caso de menores.",
+          "Informes de fallos (Firebase Crashlytics): tu consentimiento, que se pide en la app y está desactivado por defecto (art. 6.1.a).",
+          "Cargar vídeos de YouTube en esta web: tu consentimiento en el banner de cookies (art. 6.1.a).",
+          "Atender tus consultas y solicitudes por correo y mantener la seguridad del servicio: interés legítimo (art. 6.1.f) y, en su caso, cumplimiento de obligaciones legales (art. 6.1.c)."
         ]
       },
       {
         "heading": "Conservación y eliminación",
         "paragraphs": [
           "Conservamos los datos de tu cuenta mientras esta exista. Puedes eliminarla, junto con tus copias de seguridad y datos sincronizados, en cualquier momento — consulta cómo hacerlo en Eliminar cuenta (clipeostats.com/delete-account).",
-          "Las estadísticas que publicas en directo se conservan mientras el equipo exista en la app: así puedes consultar el histórico de temporadas anteriores desde esta web. Cuando eliminas un equipo, sus partidos publicados y su página pública se borran automáticamente."
+          "Las estadísticas que publicas en directo se conservan mientras el equipo exista en la app: así puedes consultar el histórico de temporadas anteriores desde esta web. Cuando eliminas un equipo, sus partidos publicados y su página pública se borran automáticamente.",
+          "Plazos: los datos de la cuenta, las copias de seguridad y los datos sincronizados, mientras la cuenta exista y hasta 30 días después de pedir su eliminación; las estadísticas publicadas en directo, mientras el equipo exista en la app; los informes de fallos, el plazo que aplica Firebase Crashlytics (hasta 90 días); los correos que nos envías, el tiempo necesario para atender tu consulta; y lo guardado en tu navegador, hasta que lo borres tú."
         ]
       },
       {
         "heading": "Tus derechos",
         "paragraphs": [
-          "Puedes ejercer tus derechos de acceso, rectificación y supresión sobre tus datos personales escribiendo a hola{'@'}clipeostats.com."
+          "Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad escribiendo a hola{'@'}clipeostats.com; responderemos en un plazo máximo de un mes. Si actúas sobre datos de jugadoras, quien debe atender tu solicitud es tu club o entrenador (el responsable), y te ayudaremos a ello como encargados del tratamiento.",
+          "Puedes retirar en cualquier momento los consentimientos que hayas dado (informes de fallos en los ajustes de la app, contenido de YouTube en «Configurar cookies») sin que ello afecte a lo tratado antes.",
+          "Si consideras que no tratamos tus datos conforme a la normativa, tienes derecho a presentar una reclamación ante la Agencia Española de Protección de Datos (aepd.es)."
         ]
       },
       {
@@ -941,6 +1044,76 @@
       "button": "Descargar partido",
       "markDone": "Marcar como hecho"
     }
+  },
+  "family": {
+    "eyebrow": "Familia Clipeo",
+    "title": "Una app para cada momento del partido",
+    "subtitle": "Clipeo es una familia de apps de voleibol. Cada una hace una sola cosa bien y todas comparten marca, criterio y cuidado por el detalle.",
+    "stats": {
+      "tagline": "Estadísticas de voleibol en directo para iPad y Android: captura cada acción, comparte el marcador y analiza cada set."
+    },
+    "rota": {
+      "tagline": "Sustituye la hoja de rotación en papel que el entrenador entrega antes de cada set. Gira la rotación con un toque y la comparte por QR."
+    },
+    "scoreboard": {
+      "tagline": "Marcador de voleibol a pantalla completa para usar en plena pista: toca para sumar, desliza para restar, con contador de sets."
+    },
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "web": "Visitar web",
+    "current": "Estás aquí",
+    "stripTitle": "Más apps de Clipeo",
+    "stripAll": "Ver toda la familia",
+    "iconAlt": "Icono de {name}",
+    "faqTitle": "Preguntas rápidas",
+    "q1": "¿Tengo que usar las tres apps?",
+    "a1": "No. Cada app funciona por separado y no necesita las otras. clipeo stats es la de estadísticas, clipeo rota la de la hoja de rotación y clipeo scoreboard el marcador en pista."
+  },
+  "guides": {
+    "eyebrow": "Guías",
+    "breadcrumbHome": "Inicio",
+    "breadcrumbGuides": "Guías",
+    "published": "Publicado",
+    "updated": "Actualizado",
+    "related": "Sigue leyendo",
+    "ctaTitle": "Pruébalo en un partido real",
+    "ctaText": "Descarga Clipeo y anota tu próximo partido, incluso sin conexión.",
+    "ctaLive": "Ver estadísticas en directo",
+    "navLabel": "Migas de pan"
+  },
+  "legalNotice": {
+    "eyebrow": "Legal",
+    "title": "Aviso legal",
+    "lastUpdated": "Última actualización: diciembre de 2026",
+    "intro": "En cumplimiento del artículo 10 de la Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI-CE), se facilitan los siguientes datos identificativos del titular de este sitio web.",
+    "ownerTitle": "Datos del titular",
+    "owner": "Titular",
+    "nif": "NIF",
+    "address": "Domicilio",
+    "email": "Correo electrónico",
+    "domain": "Sitio web",
+    "ownerNote": "Persona física que actúa a título particular.",
+    "purposeTitle": "Objeto",
+    "purposeText": "Este sitio web es el escaparate de la app Clipeo y el visor público de estadísticas de voleibol en directo. Permite informarse sobre la aplicación, consultar sus planes y seguir partidos compartidos desde la app mediante un código, sin registro.",
+    "useTitle": "Condiciones de uso",
+    "useText": "El acceso y uso del sitio implica aceptar las condiciones de uso publicadas en la página de Condiciones de uso. El usuario se compromete a hacer un uso lícito del sitio y a no perjudicar su funcionamiento.",
+    "ipTitle": "Propiedad intelectual e industrial",
+    "ipText": "La marca Clipeo, el logotipo, los textos, el diseño, el código y el resto de contenidos del sitio son titularidad del responsable o se usan con licencia. Queda prohibida su reproducción, distribución o transformación sin autorización expresa. Los datos de cada partido pertenecen a los equipos que los comparten.",
+    "liabilityTitle": "Responsabilidad",
+    "liabilityText": "El titular no garantiza la disponibilidad continuada del sitio ni la ausencia de errores, y no responde de los contenidos de sitios de terceros enlazados desde aquí.",
+    "dataTitle": "Protección de datos",
+    "dataText": "El tratamiento de datos personales se rige por la Política de privacidad del sitio. Puedes ejercer tus derechos escribiendo al correo electrónico indicado arriba.",
+    "lawTitle": "Legislación y jurisdicción",
+    "lawText": "Este aviso se rige por la legislación española. Para cualquier controversia serán competentes los juzgados y tribunales que correspondan conforme a la normativa vigente, incluido el fuero del consumidor cuando proceda.",
+    "privacyLink": "Política de privacidad",
+    "termsLink": "Condiciones de uso"
+  },
+  "notFound": {
+    "eyebrow": "Error 404",
+    "title": "No encontramos esta página",
+    "text": "La dirección que has abierto no existe o ha cambiado. Si buscabas un partido, escribe su código y lo abrimos.",
+    "home": "Ir a la portada",
+    "live": "Ver en vivo"
   },
   "common": {
     "appStore": "App Store",

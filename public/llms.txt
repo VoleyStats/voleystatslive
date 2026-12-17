@@ -66,4 +66,24 @@ anterior ("Volley Stats", "VolleyStats").
 - Privacidad: https://clipeostats.com/privacy
 - Términos: https://clipeostats.com/terms
 - Contacto: https://clipeostats.com/contact
+- Aviso legal: https://clipeostats.com/aviso-legal
 - Eliminar cuenta: https://clipeostats.com/delete-account
+
+## Familia Clipeo
+
+Clipeo es una familia de apps de voleibol; cada una funciona por separado. Más información: https://clipeostats.com/familia
+
+- clipeo stats (esta app): estadísticas de voleibol en directo para iPad y Android. App Store: https://apps.apple.com/es/app/clipeo-stats/id6737778450 — Google Play: https://play.google.com/store/apps/details?id=com.voleystats
+- clipeo rota: sustituye la hoja de rotación en papel que el entrenador entrega antes de cada set; gira la rotación con un toque y la comparte por QR. App Store: https://apps.apple.com/es/app/clipeo-rota/id6835842145 — Google Play: https://play.google.com/store/apps/details?id=com.clipeostats.rota — Web: https://rota.clipeostats.com
+- clipeo scoreboard: marcador de voleibol a pantalla completa para usar en pista (toca para sumar, desliza para restar, contador de sets). App Store: https://apps.apple.com/es/app/clipeo-scoreboard/id6835842278 — Google Play: https://play.google.com/store/apps/details?id=com.clipeostats.scoreboard — Web: https://scoreboard.clipeostats.com
+
+## Guías
+
+- Estadísticas de voleibol: qué medir y cómo (eficiencia de ataque, recepción, side-out, break point, rotaciones): https://clipeostats.com/guias/estadisticas-voleibol
+- Marcador en directo para YouTube con OBS o PRISM (overlay /overlay/código): https://clipeostats.com/guias/marcador-directo-youtube-obs
+- Rotaciones en voleibol: orden, falta de rotación y de posición, análisis por rotación: https://clipeostats.com/guias/rotaciones-voleibol
+- Versión extensa (FAQ + guías, ES y EN), generada en cada build: https://clipeostats.com/llms-full.txt
+
+## Redes
+
+- Instagram: https://www.instagram.com/clipeostats/

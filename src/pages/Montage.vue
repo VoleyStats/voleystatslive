@@ -49,12 +49,14 @@
                 <div class="mt-5 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                     <article class="card p-3">
                         <MontagePlayer
+                            v-if="media"
                             ref="player"
                             :clips="montage.clips"
                             :bad="bad"
                             @index="current = $event"
                             @bad="onBad"
                         />
+                        <VideoConsent v-else />
                         <p v-if="allBad" class="mt-2 text-xs text-yellow-300/90">{{ t('montage.noneAvailable') }}</p>
                         <p v-else-if="bad.length" class="mt-2 text-xs text-yellow-300/90">{{ t('montage.skipped') }}</p>
                     </article>
@@ -101,9 +103,12 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import TeamCrest from "../components/TeamCrest.vue";
 import MontagePlayer from "../components/MontagePlayer.vue";
+import VideoConsent from "../components/VideoConsent.vue";
+import { useConsent } from "../composables/useConsent";
 import type { Montage, MontageClip } from "../interfaces/firestore";
 
 const route = useRoute();
+const { media } = useConsent();
 const { t } = useI18n();
 
 const isDemo = typeof route.query.demo === "string" || route.query.demo != null;

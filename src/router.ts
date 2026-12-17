@@ -119,6 +119,26 @@ const routes = [
     meta: { seo: 'team' },
   },
   {
+    path: '/familia',
+    name: 'family',
+    component: () => import('./pages/Family.vue'),
+    meta: { seo: 'family' },
+  },
+  {
+    path: '/aviso-legal',
+    name: 'legalNotice',
+    component: () => import('./pages/LegalNotice.vue'),
+    meta: { seo: 'legalNotice' },
+  },
+  {
+    // Guias indexables (contenido en src/data/guides.json; el prerender
+    // inyecta el cuerpo en el HTML servido). Una sola pagina, tres slugs.
+    path: '/guias/:slug(estadisticas-voleibol|marcador-directo-youtube-obs|rotaciones-voleibol)',
+    name: 'guide',
+    component: () => import('./pages/Guide.vue'),
+    meta: { seo: 'guide' },
+  },
+  {
     // Enlace corto que muestra la app: los códigos son IDs de Firestore (20
     // caracteres alfanuméricos), así el patrón no captura rutas futuras.
     path: '/:code([A-Za-z0-9]{15,})',
@@ -185,7 +205,14 @@ const legacyRoutes = ['', '/en'].map((prefix) => ({
   }),
 })) as RouteRecordRaw[]
 
-const allRoutes = [...routes, ...englishRoutes, ...legacyRoutes]
+// 404 real en cliente (el status 404 lo da Vercel con dist/404.html, ver
+// vercel.json). Va aparte para no heredar el clonado automatico de `/en`.
+const notFoundRoutes = [
+  { path: '/en/:pathMatch(.*)*', name: 'notFound-en', component: () => import('./pages/NotFound.vue'), meta: { noindex: true, seo: 'notFound', locale: 'en' } },
+  { path: '/:pathMatch(.*)*', name: 'notFound', component: () => import('./pages/NotFound.vue'), meta: { noindex: true, seo: 'notFound' } },
+] as RouteRecordRaw[]
+
+const allRoutes = [...routes, ...englishRoutes, ...legacyRoutes, ...notFoundRoutes]
 
 const router = createRouter({
   history: createWebHistory(),

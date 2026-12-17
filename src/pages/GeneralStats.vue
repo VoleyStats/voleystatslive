@@ -17,7 +17,7 @@
         class="min-h-screen px-4 pb-24 flex flex-col gap-4 items-center mx-auto"
         :class="[
             baseStats.loaded ? 'vsl-fade-in' : '',
-            video && activeTab === 'pointByPoint' ? 'max-w-3xl lg:max-w-5xl' : 'max-w-3xl',
+            showVideo ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl',
         ]"
     >
         <!-- ============ CARGANDO: SKELETON ============ -->
@@ -103,6 +103,7 @@
                         <i class="bi bi-calendar-event"></i>
                         {{ $t('stats.notStarted') }}
                     </span>
+                    <ShareButton :path="`/stats/${id}`" :title="shareTitle" :text="shareText" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -135,6 +136,21 @@
         </template>
 
         <template v-else>
+            <!-- Vídeo + contenido. El VideoPanel vive FUERA de las pestañas (y de
+                 `.tab-swap`) para ser una única instancia que sobrevive al cambio
+                 de pestaña. En lg: reproductor sticky a la izquierda; en móvil,
+                 apilado arriba. Sin vídeo, el grid es de una columna. -->
+            <div class="w-full grid gap-4" :class="showVideo ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start' : ''">
+                <VideoPanel
+                    v-if="showVideo && video"
+                    ref="videoPanel"
+                    class="lg:sticky lg:top-4"
+                    :video="video"
+                    :match-live="!matchOver"
+                    :queue="clipQueue"
+                    @playing="playingId = $event"
+                />
+                <div class="min-w-0 w-full flex flex-col gap-4 items-center">
             <!-- ============ MARCADOR ============ -->
             <article class="card w-full p-5">
                 <div class="flex items-center justify-between mb-3">
@@ -146,7 +162,10 @@
                         <span class="h-2 w-2 rounded-full bg-volt-400 animate-pulse"></span>
                         {{ $t('stats.liveSet', { n: currentSet }) }}
                     </span>
-                    <span class="text-xs text-slate-500">{{ $t('stats.inSets', { us: setsWon[0], them: setsWon[1] }) }}</span>
+                    <span class="flex items-center gap-3">
+                        <span class="text-xs text-slate-500">{{ $t('stats.inSets', { us: setsWon[0], them: setsWon[1] }) }}</span>
+                        <ShareButton :path="`/stats/${id}`" :title="shareTitle" :text="shareText" />
+                    </span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -360,19 +379,6 @@
 
             <!-- ============ 6. PUNTO A PUNTO ============ -->
             <template v-else-if="activeTab === 'pointByPoint'">
-                <!-- Con vídeo (campo `video` del doc, ver VIDEO.md): reproductor +
-                     lista lado a lado en tablet apaisada (lg), apilados en móvil.
-                     Sin `video` el wrapper no cambia nada. -->
-                <div class="w-full grid gap-4" :class="video ? 'lg:grid-cols-2 lg:items-start' : ''">
-                <VideoPanel
-                    v-if="video"
-                    ref="videoPanel"
-                    class="lg:sticky lg:top-4"
-                    :video="video"
-                    :match-live="!matchOver"
-                    :queue="clipQueue"
-                    @playing="playingId = $event"
-                />
                 <article class="card w-full p-4">
                     <p class="text-sm font-semibold mb-3">{{ $t('stats.pointByPoint') }}</p>
                     <!-- El timeline va invertido (lo nuevo arriba, ver `timeline`)
@@ -389,7 +395,7 @@
                         tag="ul"
                         name="tl"
                         class="space-y-1.5 max-h-96 overflow-y-auto pr-1"
-                        :class="video ? 'lg:max-h-[28rem]' : ''"
+                        :class="showVideo ? 'lg:max-h-[28rem]' : ''"
                     >
                         <li
                             v-for="p in timeline"
@@ -412,7 +418,6 @@
                         </li>
                     </TransitionGroup>
                 </article>
-                </div>
 
                 <article class="card w-full p-4">
                     <p class="text-sm font-semibold mb-1">{{ $t('stats.momentum') }}</p>
@@ -422,6 +427,8 @@
             </template>
             </div>
         </template>
+                </div>
+            </div>
         </template>
     </section>
 </template>
@@ -440,6 +447,7 @@ import { CHART_ANIMATIONS_OFF } from "../utils/chartMotion";
 const { t, te, locale } = useI18n();
 import EmptyState from "../components/EmptyState.vue";
 import VideoPanel from "../components/VideoPanel.vue";
+import ShareButton from "../components/ShareButton.vue";
 import type { MatchVideo } from "../interfaces/firestore";
 import TeamCrest from "../components/TeamCrest.vue";
 import SkeletonCard from "../components/SkeletonCard.vue";
@@ -624,6 +632,9 @@ const themName = computed(() => match.value?.opponent || t("stats.themFallback")
 const usLogo = computed(() => String(match.value?.team?.logo_url ?? ""));
 const themLogo = computed(() => String(match.value?.opponent_logo_url ?? ""));
 const currentSet = computed(() => match.value?.current_set ?? 1);
+// Texto de "Compartir" (mismo que las apps, ver i18n `share`).
+const shareTitle = computed(() => `${usName.value} vs ${themName.value}`);
+const shareText = computed(() => t("share.matchText", { team: usName.value, rival: themName.value }));
 
 // Set seleccionado: sigue el set en curso durante el directo; en el informe
 // arranca en la vista de partido completo (0). Elección manual con las píldoras.
@@ -759,6 +770,19 @@ const clipQueue = computed(() =>
     pointEnders.value.map((s) => s.id as string | undefined).filter((id): id is string => !!id && clipIds.value.has(id))
 );
 const videoPanel = ref<InstanceType<typeof VideoPanel> | null>(null);
+// Una sola instancia del reproductor. En directo se muestra arriba en cualquier
+// pestaña visible; en partido terminado, solo junto al Punto a punto (VOD). Si
+// el partido termina con la página abierta (`pinned`) no se desmonta a mitad.
+const videoPinned = ref(false);
+watch(
+    () => baseStats.loaded && !!video.value && !matchOver.value,
+    (liveWithVideo) => { if (liveWithVideo) videoPinned.value = true; },
+    { immediate: true }
+);
+const showVideo = computed(
+    () => !!video.value && baseStats.loaded && !notStarted.value &&
+        (!matchOver.value || activeTab.value === "pointByPoint" || videoPinned.value)
+);
 const playingId = ref<string | null>(null);
 
 // ------------------------------------------------------------------ origen de puntos

@@ -7,7 +7,7 @@ import "./style.css";
 import App from "./App.vue";
 import router from "./router.ts";
 import { i18n } from "./i18n";
-import "bootstrap-icons/font/bootstrap-icons.css";
+import "./styles/icons.css"; // subset de bootstrap-icons (scripts/subset-icons.py)
 
 import { installSeo } from "./composables/useSeo";
 

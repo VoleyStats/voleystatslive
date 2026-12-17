@@ -1,0 +1,31 @@
+{
+  "apps": [
+    {
+      "id": "stats",
+      "name": "clipeo stats",
+      "tagline_key": "family.stats.tagline",
+      "appStore": "https://apps.apple.com/es/app/clipeo-stats/id6737778450",
+      "play": "https://play.google.com/store/apps/details?id=com.voleystats",
+      "web": "https://clipeostats.com/",
+      "icon": "/family-stats.png"
+    },
+    {
+      "id": "rota",
+      "name": "clipeo rota",
+      "tagline_key": "family.rota.tagline",
+      "appStore": "https://apps.apple.com/es/app/clipeo-rota/id6835842145",
+      "play": "https://play.google.com/store/apps/details?id=com.clipeostats.rota",
+      "web": "https://rota.clipeostats.com",
+      "icon": "/family-rota.png"
+    },
+    {
+      "id": "scoreboard",
+      "name": "clipeo scoreboard",
+      "tagline_key": "family.scoreboard.tagline",
+      "appStore": "https://apps.apple.com/es/app/clipeo-scoreboard/id6835842278",
+      "play": "https://play.google.com/store/apps/details?id=com.clipeostats.scoreboard",
+      "web": "https://scoreboard.clipeostats.com",
+      "icon": "/family-scoreboard.png"
+    }
+  ]
+}

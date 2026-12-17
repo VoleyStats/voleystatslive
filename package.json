@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vercel/og": "^1.2.0",
     "apexcharts": "^5.16.0",
     "bootstrap-icons": "^1.13.1",
     "firebase": "^12.16.0",

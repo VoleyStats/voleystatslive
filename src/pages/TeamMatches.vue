@@ -32,6 +32,7 @@
                     <span class="block text-lg font-bold truncate">{{ teamName }}</span>
                     <span class="block text-xs text-slate-400">{{ $t('team.sharedMatches', matchRows.length) }}</span>
                 </span>
+                <ShareButton :path="`/team/${teamId}`" :title="teamName" :text="$t('share.teamText', { team: teamName })" />
             </div>
 
             <!-- Selector de temporada (global: afecta a Partidos y Estadísticas) -->
@@ -403,6 +404,7 @@ import { CHART_ANIMATIONS_ENTRY, CHART_ANIMATIONS_OFF } from "../utils/chartMoti
 import { vEdgeFade } from "../utils/edgeFade";
 import EmptyState from "../components/EmptyState.vue";
 import TeamCrest from "../components/TeamCrest.vue";
+import ShareButton from "../components/ShareButton.vue";
 import SkeletonCard from "../components/SkeletonCard.vue";
 import SkeletonChart from "../components/SkeletonChart.vue";
 import SkeletonRow from "../components/SkeletonRow.vue";

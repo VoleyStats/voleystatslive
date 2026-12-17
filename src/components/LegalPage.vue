@@ -35,6 +35,8 @@
           </section>
         </div>
 
+        <slot />
+
         <p
           v-if="note"
           class="mt-14 border-t border-white/5 pt-6 text-xs italic text-slate-500"

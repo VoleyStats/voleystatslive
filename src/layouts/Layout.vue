@@ -139,12 +139,26 @@
 
     <!-- FOOTER -->
     <footer class="border-t border-white/5 mt-auto">
-      <div class="container-x py-12 grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <div class="container-x py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
         <div>
           <Logo :size="30" wordmark-class="text-xl" />
           <p class="mt-4 text-sm text-slate-400 max-w-xs leading-relaxed">
             {{ $t('layout.footer.tagline') }}
           </p>
+          <!-- Tiendas en version compacta + red social. -->
+          <div class="mt-5 flex flex-wrap items-center gap-2">
+            <StoreButtons variant="ghost" size="sm" />
+          </div>
+          <a
+            href="https://www.instagram.com/clipeostats/"
+            target="_blank"
+            rel="noopener"
+            class="pressable mt-4 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"
+            :aria-label="$t('layout.footer.instagramAria')"
+          >
+            <i class="bi bi-instagram text-base" aria-hidden="true"></i>
+            @clipeostats
+          </a>
         </div>
         <div>
           <h3 class="text-xs uppercase tracking-widest text-slate-500 mb-3">{{ $t('layout.footer.product') }}</h3>
@@ -163,9 +177,21 @@
           </ul>
         </div>
         <div>
+          <h3 class="text-xs uppercase tracking-widest text-slate-500 mb-3">{{ $t('layout.footer.family') }}</h3>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li v-for="app in family.apps" :key="app.id">
+              <RouterLink v-if="app.id === 'stats'" :to="localeTo('/')" class="hover:text-white">{{ app.name }}</RouterLink>
+              <a v-else :href="app.web" target="_blank" rel="noopener" class="hover:text-white">{{ app.name }}</a>
+            </li>
+            <li><RouterLink :to="localeTo('/familia')" class="hover:text-white">{{ $t('layout.footer.familyAll') }}</RouterLink></li>
+          </ul>
+        </div>
+        <div>
           <h3 class="text-xs uppercase tracking-widest text-slate-500 mb-3">{{ $t('layout.footer.legal') }}</h3>
           <ul class="space-y-2 text-sm text-slate-400">
+            <li><RouterLink :to="localeTo('/aviso-legal')" class="hover:text-white">{{ $t('layout.footer.legalNotice') }}</RouterLink></li>
             <li><RouterLink :to="localeTo('/privacy')" class="hover:text-white">{{ $t('layout.footer.privacy') }}</RouterLink></li>
+            <li><button type="button" class="hover:text-white" @click="openConsentSettings">{{ $t('consent.configureLink') }}</button></li>
             <li><RouterLink :to="localeTo('/terms')" class="hover:text-white">{{ $t('layout.footer.terms') }}</RouterLink></li>
             <li><RouterLink :to="localeTo('/contact')" class="hover:text-white">{{ $t('layout.footer.contact') }}</RouterLink></li>
             <li><RouterLink :to="localeTo('/delete-account')" class="hover:text-white">{{ $t('layout.footer.deleteAccount') }}</RouterLink></li>
@@ -211,8 +237,12 @@ import { useI18n } from "vue-i18n";
 import { SUPPORTED_LOCALES, setLocale, type AppLocale } from "../i18n";
 import { useLocalePath } from "../composables/useLocalePath";
 import Logo from "../components/Logo.vue";
+import { useConsent } from "../composables/useConsent";
+import StoreButtons from "../components/StoreButtons.vue";
+import family from "../data/family.json"; // lo mantiene /familia: id, name, web, appStore, play
 
 const route = useRoute();
+const { openSettings: openConsentSettings } = useConsent();
 const router = useRouter();
 const { locale, t } = useI18n();
 

@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { RouterView, useRoute } from "vue-router"
 import Layout from "./layouts/Layout.vue";
+import CookieBanner from "./components/CookieBanner.vue";
 
 const route = useRoute()
 // Routes flagged `bare` (e.g. the OBS overlay) render without the site chrome.
@@ -32,4 +33,6 @@ const bare = computed(() => route.meta.bare === true)
       </Transition>
     </RouterView>
   </Layout>
+  <!-- Banner de cookies (CMP): no en rutas `bare` (overlay OBS). -->
+  <CookieBanner v-if="!bare" />
 </template>

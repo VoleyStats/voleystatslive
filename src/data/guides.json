@@ -1,0 +1,395 @@
+{
+  "_nota": "Contenido de las guias /guias/<slug> (ES y EN). Fuente unica: lo pinta src/pages/Guide.vue, lo inyecta en el HTML servido scripts/prerender-head.mjs y lo vuelca scripts a llms-full.txt. Texto plano (no es i18n): sin HTML. Cada seccion = { h, p: [parrafos], ul?: [vinetas], ol?: [pasos] }.",
+  "published": "2026-12-17",
+  "modified": "2026-12-17",
+  "guides": {
+    "estadisticas-voleibol": {
+      "seo": "guideStats",
+      "related": ["rotaciones-voleibol", "marcador-directo-youtube-obs"],
+      "es": {
+        "title": "Estadísticas de voleibol: qué medir y cómo hacerlo con Clipeo",
+        "lead": "Medir mucho no es medir bien. En voleibol, unas pocas métricas bien definidas explican la mayoría de los partidos. Esta guía resume cuáles son, cómo se calculan y cómo capturarlas con Clipeo sin perder de vista el juego.",
+        "sections": [
+          {
+            "h": "Empieza por el rally, no por la jugadora",
+            "p": [
+              "Con el sistema de punto por jugada (rally point), cada rally termina en un punto para uno de los dos equipos, y el equipo que lo gana saca la jugada siguiente. Eso divide el partido en dos situaciones: recibir el saque del rival (fase de side-out, la K1 de Clipeo) y sacar (fase de break, la K2). Casi todas las métricas que importan cuelgan de esa división.",
+              "Por eso conviene anotar cada acción con su jugadora, su fundamento (saque, recepción, colocación, ataque, bloqueo, defensa) y su resultado. Con eso se puede reconstruir todo lo demás. Anota también las acciones del rival: sin los puntos que gana el rival, el side-out y el break salen falseados."
+            ]
+          },
+          {
+            "h": "Eficiencia de ataque",
+            "p": [
+              "La eficiencia de ataque es (puntos − errores) / intentos. Los errores incluyen los ataques fuera, a la red y los bloqueados por el rival. Si una atacante hace 20 ataques, 9 acaban en punto y 3 en error, su eficiencia es (9 − 3) / 20 = 30 %.",
+              "A diferencia del porcentaje de puntos, penaliza el error, y puede ser negativa. Es la métrica de ataque que usa Clipeo en tablas, rotaciones y comparativas. No hay una cifra universal de «buena eficiencia»: compárala con tu propio histórico y con tu categoría."
+            ]
+          },
+          {
+            "h": "Recepción: positiva y perfecta",
+            "p": [
+              "La recepción se valora por lo que permite hacer a la colocadora. La recepción perfecta (#) le deja todas las opciones de ataque; la positiva (+) le deja jugar con opciones; las demás complican o terminan el rally. Con esa valoración salen dos porcentajes: Pos % = (perfectas + positivas) / recepciones, y # % = perfectas / recepciones.",
+              "Evita promediar los símbolos como si fueran notas de 0 a 3: una media lineal esconde justo lo que importa. Los porcentajes de recepciones positivas y perfectas son más honestos y valen desde un solo partido."
+            ]
+          },
+          {
+            "h": "Side-out y break point",
+            "p": [
+              "El side-out es el porcentaje de rallies que ganas cuando saca el rival: rallies ganados al recibir dividido entre rallies jugados al recibir. El break point es lo mismo con saque propio: rallies ganados sacando entre rallies jugados sacando. Si recibes 40 veces y ganas 25, tu side-out es del 62,5 %.",
+              "En la mayoría de categorías el side-out queda por encima del 50 % y el break por debajo, porque el equipo que saca parte en desventaja. Por eso un break point alto es la señal más clara de que tu saque está presionando. Clipeo calcula además un side-out modificado que descarta los errores de saque del rival, para medir cómo recibes cuando de verdad hay que recibir."
+            ]
+          },
+          {
+            "h": "Rotaciones",
+            "p": [
+              "Un equipo de seis jugadoras no es el mismo en cada una de sus seis rotaciones: cambia quién está en la red, quién recibe y quién saca. Medir side-out y break por rotación enseña cuál se atasca. Con pocos rallies por rotación las cifras bailan, así que mira varios partidos antes de decidir nada. Más detalle en la guía de rotaciones."
+            ]
+          },
+          {
+            "h": "Cómo capturarlo con Clipeo",
+            "p": ["Clipeo es una app para iPad y Android pensada para que una sola persona anote desde el banquillo."],
+            "ul": [
+              "Captura rápida en rejilla, o sobre el mapa de la pista con Rally Map (trayectorias de ataque y saque).",
+              "Marcador, rotación y sacador automáticos: tú solo anotas lo que pasa.",
+              "Funciona sin conexión; internet solo hace falta para compartir en directo.",
+              "Con el plan Análisis Live o un match pass puedes compartir el partido: cualquiera lo sigue gratis en la web con el código, sin registrarse."
+            ]
+          },
+          {
+            "h": "Errores frecuentes al empezar",
+            "ul": [
+              "Medirlo todo: empieza por eficiencia de ataque, recepción positiva, side-out y break.",
+              "No anotar al rival: sin sus puntos no hay side-out ni break fiables.",
+              "Sacar conclusiones de un solo partido o de una rotación con diez rallies.",
+              "Comparar con cifras de otra categoría en lugar de con tu propio histórico."
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "Volleyball statistics: what to track and how to do it with Clipeo",
+        "lead": "Tracking more is not tracking better. In volleyball a handful of well-defined metrics explain most matches. This guide covers which ones they are, how they are calculated and how to capture them with Clipeo without losing sight of the game.",
+        "sections": [
+          {
+            "h": "Start with the rally, not the player",
+            "p": [
+              "With rally scoring, every rally ends in a point for one of the two teams, and the team that wins it serves the next one. That splits a match into two situations: receiving the opponent's serve (the side-out phase, Clipeo's K1) and serving (the break phase, K2). Almost every metric that matters hangs off that split.",
+              "So log each action with its player, its skill (serve, reception, set, attack, block, dig) and its result. Everything else can be rebuilt from that. Log the opponent's actions too: without the points the opponent wins, side-out and break come out distorted."
+            ]
+          },
+          {
+            "h": "Attack efficiency",
+            "p": [
+              "Attack efficiency is (kills − errors) / attempts. Errors include attacks that go out, hit the net or get blocked. If a hitter makes 20 attacks, 9 end in a kill and 3 in an error, her efficiency is (9 − 3) / 20 = 30%.",
+              "Unlike kill percentage it penalises errors, and it can be negative. It is the attack metric Clipeo uses in tables, rotations and comparisons. There is no universal number for a good efficiency: compare it with your own history and your level of play."
+            ]
+          },
+          {
+            "h": "Reception: positive and perfect",
+            "p": [
+              "Reception is graded by what it allows the setter to do. A perfect pass (#) gives her every attacking option; a positive pass (+) lets her play with options; the rest make the rally harder or end it. That gives two percentages: Pos% = (perfect + positive) / receptions, and #% = perfect / receptions.",
+              "Avoid averaging the symbols as if they were 0 to 3 grades: a linear average hides exactly what matters. Percentages of positive and perfect passes are more honest and work from a single match."
+            ]
+          },
+          {
+            "h": "Side-out and break point",
+            "p": [
+              "Side-out is the share of rallies you win when the opponent serves: rallies won receiving divided by rallies played receiving. Break point is the same with your own serve: rallies won serving divided by rallies played serving. If you receive 40 times and win 25, your side-out is 62.5%.",
+              "In most categories side-out sits above 50% and break below it, because the serving team starts at a disadvantage. That is why a high break point is the clearest sign that your serve is applying pressure. Clipeo also computes a modified side-out that ignores the opponent's service errors, to measure how you receive when you actually have to receive."
+            ]
+          },
+          {
+            "h": "Rotations",
+            "p": [
+              "A team of six is not the same team in each of its six rotations: who is at the net, who receives and who serves all change. Measuring side-out and break per rotation shows which one gets stuck. With few rallies per rotation the numbers swing, so look at several matches before deciding anything. More detail in the rotations guide."
+            ]
+          },
+          {
+            "h": "How to capture it with Clipeo",
+            "p": ["Clipeo is an iPad and Android app designed so one person can log from the bench."],
+            "ul": [
+              "Fast grid capture, or capture on the court map with Rally Map (attack and serve trajectories).",
+              "Automatic score, rotation and server: you only log what happens.",
+              "Works offline; you only need internet to share live.",
+              "With the Análisis Live plan or a match pass you can share the match: anyone follows it for free on the web with the code, no sign-up."
+            ]
+          },
+          {
+            "h": "Common mistakes when starting out",
+            "ul": [
+              "Tracking everything: start with attack efficiency, positive reception, side-out and break.",
+              "Not logging the opponent: without their points there is no reliable side-out or break.",
+              "Drawing conclusions from one match, or from a rotation with ten rallies.",
+              "Comparing with numbers from another category instead of your own history."
+            ]
+          }
+        ]
+      }
+    },
+    "marcador-directo-youtube-obs": {
+      "seo": "guideObs",
+      "related": ["estadisticas-voleibol", "rotaciones-voleibol"],
+      "es": {
+        "title": "Marcador en directo para YouTube con OBS o PRISM: guía paso a paso",
+        "lead": "Si retransmites un partido de voleibol en YouTube, puedes poner el marcador encima del vídeo sin tocarlo a mano durante el partido. Clipeo publica un overlay transparente que se actualiza solo con cada punto. Esta guía explica cómo añadirlo a OBS Studio o a PRISM Live Studio.",
+        "sections": [
+          {
+            "h": "Qué necesitas",
+            "ul": [
+              "La app Clipeo en un iPad o Android, con el plan Análisis Live o un match pass para el partido: es lo que permite compartir en directo.",
+              "OBS Studio en un ordenador, o PRISM Live Studio en el móvil.",
+              "Un canal de YouTube con los directos habilitados. La primera vez, YouTube puede tardar hasta 24 horas en activarlos, así que no lo dejes para el día del partido."
+            ]
+          },
+          {
+            "h": "Paso 1: comparte el partido",
+            "p": [
+              "En la app activa el directo del partido. Clipeo genera un código de partido. Ese mismo código sirve para que cualquiera abra las estadísticas en clipeostats.com/team-code, y es lo que necesitas para el overlay."
+            ]
+          },
+          {
+            "h": "Paso 2: la dirección del overlay",
+            "p": [
+              "La dirección es clipeostats.com/overlay/ seguida de tu código de partido. Ábrela primero en un navegador para comprobar que carga: verás el marcador sobre fondo vacío. Si quieres probar sin un partido real, añade ?demo=1 al final y verás datos de ejemplo."
+            ]
+          },
+          {
+            "h": "Paso 3: añadirlo a OBS Studio",
+            "ol": [
+              "En el panel Fuentes pulsa «+» y elige «Navegador» (Browser).",
+              "Pega la dirección del overlay en el campo URL.",
+              "Pon el ancho en 1920 y el alto en 1080 (o el tamaño de tu lienzo).",
+              "Acepta. El fondo es transparente, así que no hace falta chroma ni filtros: el marcador queda sobre tu cámara."
+            ]
+          },
+          {
+            "h": "Paso 3 alternativo: PRISM Live Studio",
+            "p": [
+              "En PRISM añade un widget web con la misma dirección. El overlay se adapta al tamaño del widget: solo se encoge, nunca se agranda, de modo que un widget pequeño no recorta el marcador. Si usas el móvil para codificar y emitir, el overlay está pensado para consumir muy pocos datos."
+            ]
+          },
+          {
+            "h": "Posición, tamaño y avisos",
+            "p": [
+              "Puedes ajustar el overlay con parámetros al final de la dirección, o desde la app sin tocar OBS: el cambio se recarga solo."
+            ],
+            "ul": [
+              "pos: esquina del marcador (por ejemplo ?pos=top-left; por defecto abajo a la izquierda).",
+              "scale: tamaño relativo (?scale=1.2).",
+              "banners: dónde salen los avisos de tiempo muerto y cambio.",
+              "logos=0 oculta los escudos; lang=es o lang=en fija el idioma de los textos.",
+              "?setup abre un panel con vista previa para componer la dirección final."
+            ]
+          },
+          {
+            "h": "Qué muestra",
+            "p": [
+              "El marcador del set, los sets ganados por cada equipo, quién saca, los avisos de tiempo muerto y de cambio, y entre sets y al final del partido un panel con las estadísticas. Como el overlay se compone dentro del propio vídeo en OBS, marcador e imagen salen sincronizados, sin el desfase que tendría una página aparte."
+            ]
+          },
+          {
+            "h": "Consejos antes de emitir",
+            "ul": [
+              "Prueba con ?demo=1, ?demo=between y ?demo=matchend para ver cómo queda cada estado.",
+              "Comprueba la conexión del dispositivo que emite: el overlay necesita internet.",
+              "Si algo parpadea, añade ?debug a la dirección para ver una línea de diagnóstico.",
+              "Haz un directo privado de prueba con tu escena antes del partido."
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "Live scoreboard for YouTube with OBS or PRISM: step-by-step guide",
+        "lead": "If you stream a volleyball match on YouTube, you can put the scoreboard over the video without touching it during the match. Clipeo publishes a transparent overlay that updates itself with every point. This guide explains how to add it to OBS Studio or PRISM Live Studio.",
+        "sections": [
+          {
+            "h": "What you need",
+            "ul": [
+              "The Clipeo app on an iPad or Android device, with the Análisis Live plan or a match pass for the match: that is what enables live sharing.",
+              "OBS Studio on a computer, or PRISM Live Studio on a phone.",
+              "A YouTube channel with live streaming enabled. The first time, YouTube can take up to 24 hours to turn it on, so do not leave it for match day."
+            ]
+          },
+          {
+            "h": "Step 1: share the match",
+            "p": [
+              "In the app, turn on live sharing for the match. Clipeo generates a match code. The same code lets anyone open the stats at clipeostats.com/team-code, and it is what you need for the overlay."
+            ]
+          },
+          {
+            "h": "Step 2: the overlay address",
+            "p": [
+              "The address is clipeostats.com/overlay/ followed by your match code. Open it in a browser first to check it loads: you will see the scoreboard on an empty background. To test without a real match, add ?demo=1 at the end and you will see sample data."
+            ]
+          },
+          {
+            "h": "Step 3: add it to OBS Studio",
+            "ol": [
+              "In the Sources panel click the plus button and choose Browser.",
+              "Paste the overlay address in the URL field.",
+              "Set width to 1920 and height to 1080 (or your canvas size).",
+              "Accept. The background is transparent, so no chroma key or filters are needed: the scoreboard sits over your camera."
+            ]
+          },
+          {
+            "h": "Alternative step 3: PRISM Live Studio",
+            "p": [
+              "In PRISM add a web widget with the same address. The overlay adapts to the widget size: it only shrinks, never grows, so a small widget does not crop the scoreboard. If you use a phone to encode and stream, the overlay is designed to use very little data."
+            ]
+          },
+          {
+            "h": "Position, size and banners",
+            "p": [
+              "You can tune the overlay with parameters at the end of the address, or from the app without touching OBS: the change reloads by itself."
+            ],
+            "ul": [
+              "pos: corner of the scoreboard (for example ?pos=top-left; bottom-left by default).",
+              "scale: relative size (?scale=1.2).",
+              "banners: where timeout and substitution notices appear.",
+              "logos=0 hides the crests; lang=es or lang=en sets the language of the texts.",
+              "?setup opens a panel with a live preview to compose the final address."
+            ]
+          },
+          {
+            "h": "What it shows",
+            "p": [
+              "The set score, the sets won by each team, who is serving, timeout and substitution notices, and a statistics panel between sets and at the end of the match. Because the overlay is composited into the video inside OBS, scoreboard and picture stay in sync, without the lag a separate page would have."
+            ]
+          },
+          {
+            "h": "Tips before going live",
+            "ul": [
+              "Test with ?demo=1, ?demo=between and ?demo=matchend to see each state.",
+              "Check the connection of the device that streams: the overlay needs internet.",
+              "If anything flickers, add ?debug to the address to get a diagnostic line.",
+              "Run a private test stream with your scene before the match."
+            ]
+          }
+        ]
+      }
+    },
+    "rotaciones-voleibol": {
+      "seo": "guideRotations",
+      "related": ["estadisticas-voleibol", "marcador-directo-youtube-obs"],
+      "es": {
+        "title": "Rotaciones en voleibol: orden, faltas de posición y cómo analizarlas",
+        "lead": "La rotación es la regla que más partidos decide sin que nadie se dé cuenta. Esta guía explica cómo rotan las jugadoras, qué son la falta de rotación y la falta de posición, y cómo ayudan clipeo rota y las estadísticas por rotación.",
+        "sections": [
+          {
+            "h": "Las seis posiciones",
+            "p": [
+              "Una pista se divide en seis posiciones. Delante, junto a la red, están la 4 (delantera izquierda), la 3 (centro) y la 2 (delantera derecha). Detrás están la 5 (zaguera izquierda), la 6 (zaguera central) y la 1 (zaguera derecha), que es desde donde se saca.",
+              "Cuando el equipo que recibía gana el rally y recupera el saque, sus jugadoras rotan una posición en el sentido de las agujas del reloj: la de la posición 2 pasa a la 1 y saca, la de la 1 pasa a la 6, la de la 6 a la 5, la de la 5 a la 4, la de la 4 a la 3 y la de la 3 a la 2. Si el equipo que saca gana el rally, no rota y la misma jugadora vuelve a sacar."
+            ]
+          },
+          {
+            "h": "Orden de saque y falta de rotación",
+            "p": [
+              "Al inicio de cada set el entrenador entrega la hoja de rotación con la alineación inicial, y ese orden fija quién saca después de quién durante todo el set. Hay falta de rotación cuando saca una jugadora que no corresponde o el equipo rota de forma incorrecta. El rival gana el punto y el saque, y si se puede determinar desde cuándo ocurre el error, se anulan los puntos que el equipo infractor sumó desde entonces."
+            ]
+          },
+          {
+            "h": "Falta de posición",
+            "p": [
+              "En el momento en que la sacadora golpea el balón, el resto de jugadoras deben estar en su posición relativa correcta, que se juzga por la posición de sus pies en el suelo. Cada delantera debe estar más cerca de la red que la zaguera que tiene detrás: la 4 delante de la 5, la 3 delante de la 6 y la 2 delante de la 1.",
+              "Además, lateralmente, la de la posición 2 debe estar más a la derecha que la 3 y la 4, la 3 más a la derecha que la 4, la 1 más a la derecha que la 6 y la 5, y la 6 más a la derecha que la 5. Si no se cumple, es falta de posición: punto y saque para el rival. En cuanto el balón sale de la mano de la sacadora, las jugadoras pueden moverse libremente."
+            ]
+          },
+          {
+            "h": "Por qué cada rotación es un equipo distinto",
+            "p": [
+              "En un sistema 5-1, con una sola colocadora, ella pasa tres rotaciones en la línea delantera, con dos atacantes a su lado, y tres en la zaguera, con tres atacantes delanteras. Las centrales, las receptoras y la opuesta cambian de sitio a cada rotación, así que cambian la recepción, la defensa y las opciones de ataque.",
+              "Por eso un equipo puede ganar el 70 % de sus side-outs en una rotación y el 45 % en otra. Esa diferencia solo se ve si se mide cada rotación por separado."
+            ]
+          },
+          {
+            "h": "clipeo rota: adiós a la hoja en papel",
+            "p": [
+              "clipeo rota sustituye la hoja de rotación en papel que el entrenador entrega antes de cada set. Gira la rotación con un toque y la comparte por QR. Está disponible para iOS y Android, y forma parte de la familia Clipeo junto a clipeo stats y clipeo scoreboard."
+            ]
+          },
+          {
+            "h": "Estadísticas por rotación con Clipeo",
+            "p": [
+              "Con clipeo stats, la rotación en juego queda registrada en cada acción. Después del partido, la pestaña de rotaciones muestra para cada una el side-out y el break point, y las alertas inteligentes avisan durante el partido de una rotación atascada."
+            ],
+            "ul": [
+              "Side-out por rotación: cuánto cortas el saque rival en cada una.",
+              "Break point por rotación: cuánto puntúas sacando en cada una.",
+              "Ataque tras recepción: qué ocurre con cada calidad de pase.",
+              "Histórico del equipo: con varios partidos la muestra es suficiente para decidir."
+            ]
+          },
+          {
+            "h": "Qué hacer con lo que ves",
+            "ul": [
+              "Si una rotación recibe mal, cambia la formación de recepción o quién recibe en ella.",
+              "Si una rotación no puntúa sacando, revisa quién saca y a qué zona.",
+              "Si una rotación tiene tres atacantes flojas delante, ajusta el orden de saque desde el siguiente set.",
+              "Antes de cada set, comprueba la hoja de rotación con la alineación inicial."
+            ]
+          }
+        ]
+      },
+      "en": {
+        "title": "Volleyball rotations: order, positional faults and how to analyse them",
+        "lead": "The rotation is the rule that decides more matches than anyone notices. This guide explains how players rotate, what rotation faults and positional (overlap) faults are, and how clipeo rota and per-rotation statistics help.",
+        "sections": [
+          {
+            "h": "The six positions",
+            "p": [
+              "A court is divided into six positions. Up front, at the net, are position 4 (front left), 3 (front centre) and 2 (front right). Behind them are 5 (back left), 6 (back centre) and 1 (back right), which is where the serve is taken from.",
+              "When the receiving team wins the rally and regains the serve, its players rotate one position clockwise: the player in position 2 moves to 1 and serves, the one in 1 moves to 6, 6 to 5, 5 to 4, 4 to 3 and 3 to 2. If the serving team wins the rally, it does not rotate and the same player serves again."
+            ]
+          },
+          {
+            "h": "Serving order and rotation fault",
+            "p": [
+              "At the start of each set the coach hands in the lineup sheet with the starting order, and that order fixes who serves after whom for the whole set. A rotation fault happens when the wrong player serves or the team rotates incorrectly. The opponent gets the point and the serve, and if it can be determined when the error began, the points the offending team scored since then are cancelled."
+            ]
+          },
+          {
+            "h": "Positional (overlap) fault",
+            "p": [
+              "At the moment the server contacts the ball, the other players must be in their correct relative positions, judged by the position of their feet on the floor. Each front-row player must be closer to the net than the back-row player behind her: 4 in front of 5, 3 in front of 6 and 2 in front of 1.",
+              "Laterally, the player in position 2 must be further right than 3 and 4, 3 further right than 4, 1 further right than 6 and 5, and 6 further right than 5. If not, it is an overlap: point and serve to the opponent. As soon as the ball leaves the server's hand, players can move freely."
+            ]
+          },
+          {
+            "h": "Why every rotation is a different team",
+            "p": [
+              "In a 5-1 system, with a single setter, she spends three rotations in the front row, with two hitters beside her, and three in the back row, with three front-row hitters. Middles, outside hitters and the opposite change places in every rotation, so reception, defence and attacking options change too.",
+              "That is why a team can win 70% of its side-outs in one rotation and 45% in another. The difference only shows up if you measure each rotation separately."
+            ]
+          },
+          {
+            "h": "clipeo rota: no more paper lineup sheet",
+            "p": [
+              "clipeo rota replaces the paper lineup sheet the coach hands in before every set. It turns the rotation with a single tap and shares it by QR code. It is available for iOS and Android, and is part of the Clipeo family alongside clipeo stats and clipeo scoreboard."
+            ]
+          },
+          {
+            "h": "Per-rotation statistics with Clipeo",
+            "p": [
+              "With clipeo stats, the rotation in play is recorded on every action. After the match, the rotations tab shows side-out and break point for each one, and the smart alerts flag a stuck rotation during the match."
+            ],
+            "ul": [
+              "Side-out per rotation: how well you cut the opponent's serve in each.",
+              "Break point per rotation: how well you score serving in each.",
+              "Attack after reception: what happens with each pass quality.",
+              "Team history: across several matches the sample is large enough to act on."
+            ]
+          },
+          {
+            "h": "What to do with what you see",
+            "ul": [
+              "If a rotation receives badly, change the reception formation or who receives in it.",
+              "If a rotation does not score serving, review who serves and to which zone.",
+              "If a rotation has three weak hitters up front, adjust the serving order from the next set.",
+              "Before each set, check the lineup sheet against the starting order."
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
