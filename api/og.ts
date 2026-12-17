@@ -2,7 +2,7 @@
 // Fondo ink, marca clipeo + punto azul, volt para el estado. Sin jugadoras.
 // Fallback: cualquier fallo redirige a /og-image.png (nunca un preview roto).
 import { ImageResponse } from '@vercel/og'
-import { ID_RE, loadPreview, type Lang } from './_lib/preview'
+import { ID_RE, loadPreview, type Lang } from './_lib/preview.js'
 
 // Runtime Node (no edge): @vercel/og + fuentes pasan de 1 MB, el límite de edge del plan.
 // Firma Web estándar (GET(Request) → Response), soportada por las Node Functions de Vercel.
