@@ -1,6 +1,7 @@
 // Imagen Open Graph 1200x630 del preview social: /api/og?kind=match|team&id=...&lang=es|en
 // Fondo ink, marca clipeo + punto azul, volt para el estado. Sin jugadoras.
 // Fallback: cualquier fallo redirige a /og-image.png (nunca un preview roto).
+import { readFile } from 'node:fs/promises'
 import { ImageResponse } from '@vercel/og'
 import { ID_RE, loadPreview, type Lang } from './_lib/preview.js'
 
@@ -13,10 +14,16 @@ const h = (type: string, style: Record<string, any>, children?: any, extra: Reco
   props: { style: { display: 'flex', ...style }, children, ...extra },
 })
 
-async function font(origin: string, file: string) {
-  const res = await fetch(`${origin}/fonts/og/${file}`)
-  if (!res.ok) throw new Error('font')
-  return res.arrayBuffer()
+// Fuentes leídas del disco de la función (no por HTTP: en las previews la
+// petición choca con la Deployment Protection y devuelve HTML). La ruta literal
+// con import.meta.url permite que el trazado de ficheros de Vercel las incluya.
+const FONT_URLS = {
+  grotesk: new URL('./_fonts/space-grotesk-700-latin.ttf', import.meta.url),
+  inter: new URL('./_fonts/inter-500-latin.ttf', import.meta.url),
+}
+async function font(which: keyof typeof FONT_URLS) {
+  const buf = await readFile(FONT_URLS[which])
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -29,8 +36,8 @@ export async function GET(request: Request): Promise<Response> {
     if (!ID_RE.test(id)) return fallback()
     const [preview, grotesk, inter] = await Promise.all([
       loadPreview(kind, id),
-      font(url.origin, 'space-grotesk-700-latin.ttf'),
-      font(url.origin, 'inter-500-latin.ttf'),
+      font('grotesk'),
+      font('inter'),
     ])
     if (!preview) return fallback()
 
@@ -67,7 +74,9 @@ export async function GET(request: Request): Promise<Response> {
 
     const tree = h('div', { width: '100%', height: '100%', flexDirection: 'column', padding: '56px 72px', background: '#070A12', fontFamily: 'Space Grotesk' }, [logo, body, footer])
     const immutable = preview.kind === 'match' && !preview.live
-    return new ImageResponse(tree as any, {
+    // Se renderiza ENTERO antes de responder: si satori/resvg fallan a mitad del
+    // stream, la cabecera 200 ya habría salido y la CDN cachearía un PNG vacío.
+    const image = new ImageResponse(tree as any, {
       width: 1200,
       height: 630,
       fonts: [
@@ -80,6 +89,9 @@ export async function GET(request: Request): Promise<Response> {
           : 'public, s-maxage=30, stale-while-revalidate=60',
       },
     })
+    const png = await image.arrayBuffer()
+    if (png.byteLength === 0) return fallback()
+    return new Response(png, { status: 200, headers: image.headers })
   } catch {
     return fallback()
   }
