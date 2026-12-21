@@ -551,6 +551,15 @@ describe("numeración de rotaciones 2.0.3 (HOTFIX-2.0.3.md §1.4/§6)", () => {
     });
 });
 
+describe("ataque por grado de recepción: ! es grado propio", () => {
+    it("un ataque tras recepción 51 va al cubo 1.5", () => {
+        const rows = [st("51"), st("9", { to: 1 })];
+        const m = attackByReceptionGradeForMatch(rows, deriveCredits(rows));
+        expect(m.get(1.5)?.attempts).toBe(1);
+        expect(m.get(2)).toBeUndefined();
+    });
+});
+
 describe("notas nuevas ! (51 recepción / 52 saque)", () => {
     it("recepción [4,3,51,2]: Pos% 2/4 y media 1,875", () => {
         const r = receptionTotals([st("4"), st("3"), st("51"), st("2")]);

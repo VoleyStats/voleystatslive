@@ -765,6 +765,7 @@ const receptionHistory = computed(() => {
     const good: number[] = [];
     const bad: number[] = [];
     const overpass: number[] = [];
+    const ok: number[] = [];
     const errors: number[] = [];
     for (const m of chronologicalLoaded.value) {
         const r = receptionTotals(m.stats);
@@ -772,9 +773,10 @@ const receptionHistory = computed(() => {
         good.push(r.good);
         bad.push(r.bad);
         overpass.push(r.overpass);
+        ok.push(r.ok);
         errors.push(r.errors);
     }
-    return { perfect, good, bad, overpass, errors };
+    return { perfect, good, bad, overpass, ok, errors };
 });
 const attackHistory = computed(() => {
     const kills: number[] = [];
@@ -811,16 +813,21 @@ const serveChart = computed(() => ({
     chartOptions: <ApexOptions>{ ...lineChartBase(), colors: ["#CBFB45", "#F87171"] },
 }));
 
-const receptionChart = computed(() => ({
+// La serie "!" solo aparece si algún partido tiene recepciones "!".
+const receptionChart = computed(() => {
+    const hasOk = receptionHistory.value.ok.some((n) => n > 0);
+    return {
     series: [
         { name: t("stats.recGrade3"), data: receptionHistory.value.perfect },
         { name: t("stats.recGrade2"), data: receptionHistory.value.good },
+        ...(hasOk ? [{ name: t("stats.recGradeOk"), data: receptionHistory.value.ok }] : []),
         { name: t("stats.recGrade1"), data: receptionHistory.value.bad },
         { name: t("stats.recGradeOverpass"), data: receptionHistory.value.overpass },
         { name: t("stats.recGrade0"), data: receptionHistory.value.errors },
     ],
-    chartOptions: <ApexOptions>{ ...lineChartBase(), colors: [GRADE_COLORS[3], GRADE_COLORS[2], GRADE_COLORS[1], GRADE_COLORS[-1], GRADE_COLORS[0]] },
-}));
+    chartOptions: <ApexOptions>{ ...lineChartBase(), colors: [GRADE_COLORS[3], GRADE_COLORS[2], ...(hasOk ? [GRADE_COLORS[1.5]] : []), GRADE_COLORS[1], GRADE_COLORS[-1], GRADE_COLORS[0]] },
+    };
+});
 
 const attackChart = computed(() => ({
     series: [

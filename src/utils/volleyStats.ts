@@ -38,7 +38,9 @@ export const RECEPTION_IDS = ["1", "2", "3", "4", "51", "22"];
 // según la recepción, leyendas) — NUNCA se suma: el overpass restaría. Toda
 // nota o media usa `RECEPTION_VALUES`.
 export const RECEPTION_OVERPASS = -1;
-export const RECEPTION_CATEGORIES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": RECEPTION_OVERPASS, "22": 0 };
+// Grado propio de la recepción "!" (id 51), entre + (2) y - (1).
+export const RECEPTION_OK = 1.5;
+export const RECEPTION_CATEGORIES: Record<string, number> = { "4": 3, "3": 2, "51": RECEPTION_OK, "2": 1, "1": RECEPTION_OVERPASS, "22": 0 };
 // VALOR de recepción en la escala 0-3 de la nota: # 3, + 2, - 1, overpass
 // 0.5, error 0.
 export const RECEPTION_VALUES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": 0.5, "51": 1.5, "22": 0 };
@@ -78,6 +80,7 @@ export const DIG_ERROR_IDS = ["23", "21", "25"];
 export const GRADE_COLORS: Record<number, string> = {
     3: "#16A34A", // verde oscuro (perfecta) — green-600, ref. #166534 (green-800)
     2: "#4ADE80", // verde claro (buena) — green-400, igual que la referencia
+    1.5: "#A3E635", // lima (!) — lime-400, entre el verde claro y el amarillo
     1: "#EAB308", // amarillo (mala) — yellow-500, igual que la referencia
     0: "#EF4444", // rojo (error) — red-500, ref. #DC2626 (red-600)
     // Overpass de recepción (categoría -1): naranja entre el amarillo de "-" y
@@ -1019,9 +1022,7 @@ export function attackByReceptionGradeForMatch(
             lastGrade = null;
         }
         const id = aid(s);
-        if (!isRival(s) && id === "51") {
-            lastGrade = null; // "!" no tiene categoría 0-3: no se atribuye el ataque a la recepción anterior
-        } else if (!isRival(s) && id in RECEPTION_CATEGORIES) {
+        if (!isRival(s) && id in RECEPTION_CATEGORIES) {
             lastGrade = RECEPTION_CATEGORIES[id];
         } else if (!isRival(s) && ATTACK_IDS.includes(id) && lastGrade !== null && attackerFilter(s)) {
             const b = buckets.get(lastGrade) ?? newAttackTotals();

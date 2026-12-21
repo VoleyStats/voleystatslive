@@ -357,6 +357,7 @@
     "recGrade3": "Recepción perfecta (#)",
     "recGrade2": "Recepción buena (+)",
     "recGrade1": "Recepción mala (-)",
+    "recGradeOk": "Recepción (!)",
     "recGrade0": "Error de recepción",
     "recGradeOverpass": "Overpass",
     "rotations": "Rendimiento por rotación",
