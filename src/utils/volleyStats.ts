@@ -28,9 +28,11 @@ export const KILL_IDS = ["9", "10", "11"];
 export const ATTACK_IDS = ["6", "47", "9", "10", "11", "16", "17"];
 export const ATTACK_ERR_IDS = ["16", "17"];
 // Saque (D1): la falta de pie (32) es un saque y un error de saque.
-export const SERVE_IDS = ["8", "15", "32", "39", "40", "41"];
+// 52 = saque "!" (DataVolley, hotfix 2.0.3): cuenta como medio en los 3 cubos.
+export const SERVE_IDS = ["8", "15", "32", "39", "40", "41", "52"];
 export const SERVE_ERR_IDS = ["15", "32"];
-export const RECEPTION_IDS = ["1", "2", "3", "4", "22"];
+// 51 = recepción "!" (DataVolley): vale 1.5, ni positiva ni perfecta.
+export const RECEPTION_IDS = ["1", "2", "3", "4", "51", "22"];
 // CATEGORÍA de recepción: id de acción -> 3 (#), 2 (+), 1 (-), -1 (overpass,
 // id "1"), 0 (error, id "22"). Es una clave de categoría (histogramas, ataque
 // según la recepción, leyendas) — NUNCA se suma: el overpass restaría. Toda
@@ -39,7 +41,7 @@ export const RECEPTION_OVERPASS = -1;
 export const RECEPTION_CATEGORIES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": RECEPTION_OVERPASS, "22": 0 };
 // VALOR de recepción en la escala 0-3 de la nota: # 3, + 2, - 1, overpass
 // 0.5, error 0.
-export const RECEPTION_VALUES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": 0.5, "22": 0 };
+export const RECEPTION_VALUES: Record<string, number> = { "4": 3, "3": 2, "2": 1, "1": 0.5, "51": 1.5, "22": 0 };
 // Nota de saque 0-3: débil 0.5, medio 1, fuerte 2, ace 3; el error pesa 0 pero
 // sigue en el denominador.
 export const SERVE_WEIGHT_WEAK = 0.5;
@@ -138,6 +140,41 @@ export function sortChronological<T>(stats: T[]): T[] {
         const oa = Number(a?.order);
         const ob = Number(b?.order);
         return Number.isFinite(oa) && Number.isFinite(ob) ? oa - ob : 0;
+    });
+}
+
+// Numeración de rotaciones (hotfix 2.0.3, HOTFIX-2.0.3.md §1.4). Las apps 2.0.3
+// numeran la rotación por la zona de la colocadora y hacia atrás
+// (`rotation_scheme: 2` en el doc del partido). Los partidos antiguos no llevan
+// el campo: se convierten por set con `canónico = wrap(2*s_cap - old, n)`,
+// `s_cap` = rotationCount del primer stat del set (por `order`). Es la ÚNICA
+// conversión: se aplica donde se cargan los stats de Firestore, antes de la
+// caché local (que guarda ya el valor canónico), y devuelve copias sin tocar
+// los originales — convertir dos veces no ocurre porque cada carga parte de
+// datos crudos y los cacheados ya salen canónicos.
+export const ROTATION_SCHEME = 2;
+export const wrapRotation = (x: number, n: number): number => ((((x - 1) % n) + n) % n) + 1;
+
+export function toCanonicalRotations<T = any>(stats: T[], match?: { rotation_scheme?: unknown; n_players?: unknown } | null): T[] {
+    if (Number(match?.rotation_scheme) >= ROTATION_SCHEME) return stats;
+    const np = Number(match?.n_players);
+    const n = Number.isFinite(np) && np >= 2 ? Math.floor(np) : 6;
+    // Primer stat de cada set (menor `order`; sin `order`, el primero en el array).
+    const first = new Map<string, { order: number; cap: number }>();
+    const key = (s: any): string => String(s?.set?.id ?? s?.set?.number ?? "");
+    stats.forEach((s: any, i) => {
+        const cap = Number(s?.rotationCount);
+        if (!Number.isFinite(cap)) return;
+        const o = Number.isFinite(Number(s?.order)) ? Number(s.order) : i;
+        const k = key(s);
+        const cur = first.get(k);
+        if (!cur || o < cur.order) first.set(k, { order: o, cap });
+    });
+    return stats.map((s: any) => {
+        const old = Number(s?.rotationCount);
+        const f = first.get(key(s));
+        if (!f || !Number.isFinite(old)) return s;
+        return { ...s, rotationCount: wrapRotation(2 * f.cap - old, n) };
     });
 }
 
@@ -396,7 +433,8 @@ export function serveWeight(s: StatDoc, d: DerivedCredits): number {
     if (isAce(s, d)) return SERVE_WEIGHT_ACE;
     switch (aid(s)) {
         case "39": return SERVE_WEIGHT_WEAK;
-        case "40": return SERVE_WEIGHT_MEDIUM;
+        case "40":
+        case "52": return SERVE_WEIGHT_MEDIUM;
         case "41": return SERVE_WEIGHT_STRONG;
         default: return 0;
     }
@@ -429,7 +467,7 @@ export function serveBreakdown(serves: StatDoc[], d: DerivedCredits): ServeBreak
         const id = aid(s);
         if (isAce(s, d)) b.aces++;
         else if (id === "41") b.strong++;
-        else if (id === "40") b.medium++;
+        else if (id === "40" || id === "52") b.medium++;
         else if (id === "39") b.weak++;
         if (SERVE_ERR_IDS.includes(id)) b.errors++;
         sum += serveWeight(s, d);
@@ -462,7 +500,7 @@ export function serveChart(game: StatDoc[], d: DerivedCredits, playerId?: string
             continue;
         }
         if (id === "41") c.strong++;
-        else if (id === "40") c.medium++;
+        else if (id === "40" || id === "52") c.medium++;
         else if (id === "39") c.weak++;
         else if (SERVE_ERR_IDS.includes(id)) {
             if (s.detail === "Net") c.errorNet++;
@@ -497,12 +535,13 @@ export interface ReceptionTotals {
     good: number;
     bad: number;
     overpass: number;
+    ok: number; // "!" (id 51): cuenta en el total, ni positiva ni perfecta
     errors: number;
 }
 
 // Recepción propia (excluye al rival), con el desglose de notas.
 export function receptionTotals(stats: StatDoc[], playerId?: string): ReceptionTotals {
-    const r: ReceptionTotals = { total: 0, sum: 0, perfect: 0, good: 0, bad: 0, overpass: 0, errors: 0 };
+    const r: ReceptionTotals = { total: 0, sum: 0, perfect: 0, good: 0, bad: 0, overpass: 0, ok: 0, errors: 0 };
     const own = isOwnOf(playerId);
     for (const s of stats) {
         if (!own(s)) continue;
@@ -513,6 +552,7 @@ export function receptionTotals(stats: StatDoc[], playerId?: string): ReceptionT
         if (id === "4") r.perfect++;
         else if (id === "3") r.good++;
         else if (id === "2") r.bad++;
+        else if (id === "51") r.ok++;
         else if (id === "1") r.overpass++; // pasada en juego: categoría propia, valor 0.5
         else r.errors++; // "22" (error)
     }
@@ -979,7 +1019,9 @@ export function attackByReceptionGradeForMatch(
             lastGrade = null;
         }
         const id = aid(s);
-        if (!isRival(s) && id in RECEPTION_CATEGORIES) {
+        if (!isRival(s) && id === "51") {
+            lastGrade = null; // "!" no tiene categoría 0-3: no se atribuye el ataque a la recepción anterior
+        } else if (!isRival(s) && id in RECEPTION_CATEGORIES) {
             lastGrade = RECEPTION_CATEGORIES[id];
         } else if (!isRival(s) && ATTACK_IDS.includes(id) && lastGrade !== null && attackerFilter(s)) {
             const b = buckets.get(lastGrade) ?? newAttackTotals();

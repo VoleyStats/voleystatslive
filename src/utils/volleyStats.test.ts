@@ -24,6 +24,8 @@ import {
     ownServes,
     pointsOrigin,
     sortChronological,
+    toCanonicalRotations,
+    receptionTotals,
     radarAxes,
     ratings,
     rotationBreakdown,
@@ -512,5 +514,55 @@ describe("overlaySetsWon", () => {
     });
     it("sin datos", () => {
         expect(overlaySetsWon({}, true)).toEqual({ us: 0, them: 0 });
+    });
+});
+
+describe("numeración de rotaciones 2.0.3 (HOTFIX-2.0.3.md §1.4/§6)", () => {
+    // Numeración antigua (hacia delante desde s): old = wrap(s + k); canónico wrap(s - k).
+    const run = (olds: number[], match: object | null = {}) =>
+        toCanonicalRotations(olds.map((o, i) => st("9", { rot: o, order: i })), match).map((x: StatDoc) => x.rotationCount);
+
+    it("s=1: V1..V4 (k=0,1,2,5)", () => {
+        expect(run([1, 2, 3, 6])).toEqual([1, 6, 5, 2]);
+    });
+    it("s=4: V5 (k=1) y V6 (k=4)", () => {
+        expect(run([4, 5, 2])).toEqual([4, 3, 6]);
+    });
+    it("n=4, s=2: V9 y V10", () => {
+        expect(run([2, 3, 4], { n_players: 4 })).toEqual([2, 1, 4]);
+    });
+    it("el primer stat del set se toma por order, no por posición en el array", () => {
+        const a = st("9", { rot: 3, order: 5, set: 1 });
+        const b = st("9", { rot: 1, order: 0, set: 1 });
+        expect(toCanonicalRotations([a, b], {}).map((x: StatDoc) => x.rotationCount)).toEqual([5, 1]);
+    });
+    it("cada set (set.id) usa su propio s_cap", () => {
+        const rows = [st("9", { rot: 2, set: 1, order: 0 }), st("9", { rot: 3, set: 1, order: 1 }), st("9", { rot: 5, set: 2, order: 0 }), st("9", { rot: 6, set: 2, order: 1 })];
+        expect(toCanonicalRotations(rows, {}).map((x: StatDoc) => x.rotationCount)).toEqual([2, 1, 5, 4]);
+    });
+    it("rotation_scheme >= 2: se usa tal cual (misma referencia)", () => {
+        const rows = [st("9", { rot: 1 }), st("9", { rot: 6 })];
+        expect(toCanonicalRotations(rows, { rotation_scheme: 2 })).toBe(rows);
+    });
+    it("no muta los stats originales", () => {
+        const rows = [st("9", { rot: 1, order: 0 }), st("9", { rot: 2, order: 1 })];
+        toCanonicalRotations(rows, {});
+        expect(rows.map((x: StatDoc) => x.rotationCount)).toEqual([1, 2]);
+    });
+});
+
+describe("notas nuevas ! (51 recepción / 52 saque)", () => {
+    it("recepción [4,3,51,2]: Pos% 2/4 y media 1,875", () => {
+        const r = receptionTotals([st("4"), st("3"), st("51"), st("2")]);
+        expect(r.total).toBe(4);
+        expect(r.perfect + r.good).toBe(2);
+        expect(r.ok).toBe(1);
+        expect(r.sum / r.total).toBeCloseTo(1.875, 10);
+    });
+    it("el saque 52 pesa como medio y cuenta como medio en el desglose", () => {
+        const rows = [st("52"), st("40")];
+        const d = deriveCredits(rows);
+        expect(serveMark(rows, d, "p1").mark).toBe(1);
+        expect(serveChart(rows, d, "p1")).toMatchObject({ total: 2, medium: 2 });
     });
 });

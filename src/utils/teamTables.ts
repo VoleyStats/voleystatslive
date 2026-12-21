@@ -151,15 +151,16 @@ export function receiveSkillTable(gameStats: StatDoc[]): SkillTable {
         { key: "g2", labelKey: "team.col2" },
         { key: "g1", labelKey: "team.col1" },
         { key: "overpass", labelKey: "team.colOverpass" },
+        { key: "ok", labelKey: "team.colOk" },
         { key: "errors", labelKey: "team.colErrors" },
     ];
     const names = new Map<string, string>();
     for (const s of gameStats) {
         const id = String(s.player?.id ?? "");
-        if (id && !isRival(s) && ["1", "2", "3", "4", "22"].includes(aid(s)) && !names.has(id)) names.set(id, s.player?.name || id);
+        if (id && !isRival(s) && ["1", "2", "3", "4", "51", "22"].includes(aid(s)) && !names.has(id)) names.set(id, s.player?.name || id);
     }
     const rowOf = (r: ReturnType<typeof receptionTotals>) => ({
-        values: { total: r.total, g3: r.perfect, g2: r.good, g1: r.bad, overpass: r.overpass, errors: r.errors },
+        values: { total: r.total, g3: r.perfect, g2: r.good, g1: r.bad, overpass: r.overpass, ok: r.ok, errors: r.errors },
         mark: r.total ? receptionMarkLabel(r.sum / r.total, Math.round((r.perfect / r.total) * 100)) : "—",
     });
     const rows: SkillRow[] = [...names.entries()]
