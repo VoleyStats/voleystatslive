@@ -29,6 +29,7 @@ import {
     radarAxes,
     ratings,
     rotationBreakdown,
+    serveBreakdown,
     serveChart,
     serveLine,
     serveMark,
@@ -38,7 +39,7 @@ import {
     wonServingByServer,
     type StatDoc,
 } from "./volleyStats";
-import { attackSkillTable, serveSkillTable } from "./teamTables";
+import { attackSkillTable, receiveSkillTable, serveSkillTable } from "./teamTables";
 
 // --- fábrica de filas --------------------------------------------------------
 const ME = { id: "p1", name: "Ana" };
@@ -182,6 +183,24 @@ describe("saque (D1): ids 8,15,32,39,40,41; por server; sin rival; sin K1", () =
         const p1 = t.rows.find((r) => r.id === "p1")!;
         expect(p1.values).toMatchObject({ total: 6, aces: 1, g3: 1, g2: 1, g1: 1, errors: 2, wonServing: 2 });
         expect(t.total.values.total).toBe(7);
+    });
+    it("tabla: el saque 52 va a la columna '!' (no a '+') y las columnas suman el total", () => {
+        const r = [st("41", { to: 0 }), st("52", { to: 0 }), st("40", { to: 0 }), st("39", { to: 0 }), st("15", { to: 2 })];
+        const d = deriveCredits(r);
+        const t = serveSkillTable(r, r, d);
+        const v = t.total.values;
+        expect(v).toMatchObject({ total: 5, g3: 1, ok: 1, g2: 1, g1: 1, errors: 1 });
+        expect(v.aces + v.g3 + v.ok + v.g2 + v.g1 + v.errors).toBe(v.total);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "ok", "g2", "g1", "errors", "wonServing"]);
+        expect(serveBreakdown(r, d).medium).toBe(2); // los resúmenes de 3 cubos siguen contando el 52 en medio
+    });
+    it("tabla recepción: ++, +, !, -, overpass, err y suman el total", () => {
+        const r = [st("4"), st("3"), st("51"), st("2"), st("1"), st("22")];
+        const t = receiveSkillTable(r);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "g3", "g2", "ok", "g1", "overpass", "errors"]);
+        const v = t.total.values;
+        expect(v).toMatchObject({ total: 6, g3: 1, g2: 1, ok: 1, g1: 1, overpass: 1, errors: 1 });
+        expect(v.g3 + v.g2 + v.ok + v.g1 + v.overpass + v.errors).toBe(v.total);
     });
     it("donut: errores por detalle Net/Out/otro (32 sin detalle va a otros)", () => {
         const r = [st("15", { to: 2, detail: "Net" }), st("15", { to: 2, detail: "Out" }), st("32", { to: 2 })];

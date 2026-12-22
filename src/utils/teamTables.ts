@@ -102,9 +102,10 @@ export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d:
     const columns: SkillColumn[] = [
         { key: "total", labelKey: "team.colTotal" },
         { key: "aces", labelKey: "team.colAces" },
-        { key: "g3", labelKey: "team.col3" },
-        { key: "g2", labelKey: "team.col2" },
-        { key: "g1", labelKey: "team.col1" },
+        { key: "g3", labelKey: "team.colPP" },
+        { key: "ok", labelKey: "team.colOk" },
+        { key: "g2", labelKey: "team.colP" },
+        { key: "g1", labelKey: "team.colM" },
         { key: "errors", labelKey: "team.colErrors" },
         { key: "wonServing", labelKey: "team.colWonServing" },
     ];
@@ -119,7 +120,7 @@ export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d:
     const rows: SkillRow[] = [...names.entries()]
         .map(([id, name]) => {
             const b = serveBreakdown(ownServes(gameStats, id), d);
-            const values = { total: b.total, aces: b.aces, g3: b.strong, g2: b.medium, g1: b.weak, errors: b.errors, wonServing: won.get(id) ?? 0 };
+            const values = { total: b.total, aces: b.aces, g3: b.strong, ok: b.ok, g2: b.medium - b.ok, g1: b.weak, errors: b.errors, wonServing: won.get(id) ?? 0 };
             return { id, name, values, mark: markOf(b.mark, b.total) };
         })
         .sort((a, b) => b.values.total - a.values.total);
@@ -132,7 +133,7 @@ export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d:
         total: {
             id: "__total__",
             name: "",
-            values: { total: team.total, aces: team.aces, g3: team.strong, g2: team.medium, g1: team.weak, errors: team.errors, wonServing: teamWon },
+            values: { total: team.total, aces: team.aces, g3: team.strong, ok: team.ok, g2: team.medium - team.ok, g1: team.weak, errors: team.errors, wonServing: teamWon },
             mark: markOf(team.mark, team.total),
         },
         markLabelKey: "team.markServe03",
@@ -147,11 +148,11 @@ export function serveSkillTable(gameStats: StatDoc[], allStatsRaw: StatDoc[], d:
 export function receiveSkillTable(gameStats: StatDoc[]): SkillTable {
     const columns: SkillColumn[] = [
         { key: "total", labelKey: "team.colTotal" },
-        { key: "g3", labelKey: "team.col3" },
-        { key: "g2", labelKey: "team.col2" },
-        { key: "g1", labelKey: "team.col1" },
-        { key: "overpass", labelKey: "team.colOverpass" },
+        { key: "g3", labelKey: "team.colPP" },
+        { key: "g2", labelKey: "team.colP" },
         { key: "ok", labelKey: "team.colOk" },
+        { key: "g1", labelKey: "team.colM" },
+        { key: "overpass", labelKey: "team.colOverpass" },
         { key: "errors", labelKey: "team.colErrors" },
     ];
     const names = new Map<string, string>();

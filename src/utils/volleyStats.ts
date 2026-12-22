@@ -460,11 +460,12 @@ export interface ServeBreakdown {
     strong: number; // 41
     medium: number; // 40
     weak: number; // 39
+    ok: number; // 52 ("!"): columna propia en la tabla; los resúmenes de 3 cubos lo suman a medium
     errors: number; // 15 / 32
     mark: number; // 0-3
 }
 export function serveBreakdown(serves: StatDoc[], d: DerivedCredits): ServeBreakdown {
-    const b: ServeBreakdown = { total: serves.length, aces: 0, strong: 0, medium: 0, weak: 0, errors: 0, mark: 0 };
+    const b: ServeBreakdown = { total: serves.length, aces: 0, strong: 0, medium: 0, weak: 0, ok: 0, errors: 0, mark: 0 };
     let sum = 0;
     for (const s of serves) {
         const id = aid(s);
@@ -472,6 +473,7 @@ export function serveBreakdown(serves: StatDoc[], d: DerivedCredits): ServeBreak
         else if (id === "41") b.strong++;
         else if (id === "40" || id === "52") b.medium++;
         else if (id === "39") b.weak++;
+        if (id === "52" && !isAce(s, d)) b.ok++;
         if (SERVE_ERR_IDS.includes(id)) b.errors++;
         sum += serveWeight(s, d);
     }
