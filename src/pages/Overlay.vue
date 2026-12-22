@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { collection, doc, getDocs, onSnapshot, query, where, type DocumentData, type Unsubscribe } from "firebase/firestore"
 import { overlayDb } from "../overlayFirestore"
-import { ADMIN_IDS, aid, deriveCredits, overlaySetsWon, pointsOrigin, rivalServing, sortChronological } from "../utils/volleyStats"
+import { ADMIN_IDS, aid, deriveCredits, isRival, overlaySetsWon, pointsOrigin, rivalServing, sortChronological } from "../utils/volleyStats"
 import TeamCrest from "../components/TeamCrest.vue"
 import { safeLogoUrl } from "../utils/teamLogo"
 // The score itself lives on the match doc: the app rewrites `sets_scoreboard`
@@ -612,8 +612,10 @@ function formatPlayer(p: any): string {
 // Timeout ("0"): `to` carries WHO called it here (1 = us, 2 = them) instead
 // of its usual "who scored" meaning — `player` is always the rival sentinel
 // on this stat, so it can't be used to tell the teams apart.
-// Substitution ("99"): `player` (outgoing) is always our own roster — the app
-// doesn't track rival substitutions — so no team badge is needed there.
+// Substitution ("99"): own subs carry our outgoing player in `player`. With
+// rival-rotation tracking on, the apps ALSO publish a "99" for a rival lineup
+// change, with `player` = the rival sentinel (id "0") and no `player_in` —
+// that one carries no names to show, so it gets no banner (auditoría GH-01).
 function handleLiveStat(s: any) {
     const id = aid(s)
     if (id === "0") {
@@ -625,6 +627,7 @@ function handleLiveStat(s: any) {
         return
     }
     if (id === "99") {
+        if (isRival(s)) return
         enqueueBanner({ kind: "sub", playerIn: formatPlayer(s?.player_in), playerOut: formatPlayer(s?.player) })
         return
     }
@@ -1088,7 +1091,7 @@ onUnmounted(() => {
                                 </span>
                             </div>
                             <div v-else class="banner-sub">
-                                <!-- Substitutions are always our own roster (see handleLiveStat) — spell
+                                <!-- Only our own substitutions get a banner (see handleLiveStat) — spell
                                      out the team explicitly (chip + name) so it reads the same way the
                                      timeout banner names its requester. -->
                                 <div class="banner-team-row">
