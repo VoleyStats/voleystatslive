@@ -1,5 +1,16 @@
 <template>
     <div class="w-full flex flex-col items-center gap-2">
+        <div class="flex flex-wrap justify-center gap-1" role="group" :aria-label="$t('courtMap.filterLabel')">
+            <button
+                v-for="f in OUTCOME_FILTERS"
+                :key="f"
+                type="button"
+                class="px-2.5 py-1 rounded-full text-xs border transition-colors"
+                :class="outcome === f ? 'bg-white text-ink-900 border-white' : 'border-white/15 text-slate-300 hover:border-white/40'"
+                :aria-pressed="outcome === f"
+                @click="outcome = f"
+            >{{ $t(`courtMap.filter.${f}`) }}</button>
+        </div>
         <svg :viewBox="`0 0 ${W} ${H}`" class="w-full max-w-sm select-none">
             <defs>
                 <filter id="heatBlur" x="-80%" y="-80%" width="260%" height="260%">
@@ -57,10 +68,10 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ATTACK_IDS, NO_CREDITS, directionEfficiency, attackEfficiency, efficiencyHex, shrinkRate, type DerivedCredits } from "../utils/volleyStats";
-import { courtBox, directionPoints } from "../utils/courtGeometry";
+import { courtBox, directionPoints, matchesOutcome, type OutcomeFilter } from "../utils/courtGeometry";
 
 // Pista SVG con los corredores de ataque construidos desde el formato de
 // dirección de la app ("from#to", zonas "4A", red "N3", fuera "OT2/OL4",
@@ -103,8 +114,15 @@ const box = courtBox(W, H, M);
 
 const aid = (s: any): string => String(s?.action?.id ?? "");
 
+// Filtro por resultado (en juego / punto / error), como el tablero de la app.
+const OUTCOME_FILTERS: OutcomeFilter[] = ["all", "inplay", "point", "error"];
+const outcome = ref<OutcomeFilter>("all");
+
 interface Corridor {
     x1: number; y1: number; x2: number; y2: number;
+    // Paso por el bloqueo (blockout de 3 tramos): primer tramo recto hasta
+    // aquí y la curva con punta sale de este punto.
+    via: { x: number; y: number } | null;
     count: number; wins: number; fails: number;
     rows: any[];
     color: string;
@@ -133,7 +151,8 @@ const attacks = computed(() =>
             props.actionIds.includes(aid(s)) &&
             (String(s.player?.id) === "0") === props.rival &&
             typeof s.direction === "string" &&
-            s.direction.includes("#")
+            s.direction.includes("#") &&
+            matchesOutcome(s.to, props.rival, outcome.value)
     )
 );
 
@@ -163,13 +182,13 @@ const aggregated = computed(() => {
     const map = new Map<string, Corridor>();
     for (const s of attacks.value) {
         const parts = String(s.direction).split("#");
-        const { from, to } = directionPoints(String(s.direction), props.rival, box);
+        const { from, to, via } = directionPoints(String(s.direction), props.rival, box);
         if (!from || !to) continue;
-        const key = `${parts[0]}→${parts[parts.length - 1]}`;
+        const key = `${parts[0]}→${via ? parts[1] + "→" : ""}${parts[parts.length - 1]}`;
         const win = props.rival ? s.to === 2 : s.to === 1;
         const fail = props.rival ? s.to === 1 : s.to === 2;
         const entry: Corridor = map.get(key) ??
-            { x1: from.x, y1: from.y, x2: to.x, y2: to.y, count: 0, wins: 0, fails: 0, rows: [], color: "", d: "", head: "", width: 0, opacity: 0 };
+            { x1: from.x, y1: from.y, x2: to.x, y2: to.y, via, count: 0, wins: 0, fails: 0, rows: [], color: "", d: "", head: "", width: 0, opacity: 0 };
         entry.count++;
         entry.rows.push(s);
         if (win) entry.wins++;
@@ -186,17 +205,20 @@ const aggregated = computed(() => {
         const t = maxC <= 1 ? 0.5 : (c.count - 1) / (maxC - 1);
         c.width = 1 + 5 * t;
         c.opacity = 0.35 + 0.6 * t;
-        const dx = c.x2 - c.x1;
-        const dy = c.y2 - c.y1;
+        // Con bloqueo intermedio la curva (y su punta) nace en el bloqueo.
+        const sx = c.via ? c.via.x : c.x1;
+        const sy = c.via ? c.via.y : c.y1;
+        const dx = c.x2 - sx;
+        const dy = c.y2 - sy;
         const len = Math.max(Math.hypot(dx, dy), 0.001);
         const bow = Math.min(len * 0.12, 22);
-        const cx = (c.x1 + c.x2) / 2 + (-dy / len) * bow;
-        const cy = (c.y1 + c.y2) / 2 + (dx / len) * bow;
+        const cx = (sx + c.x2) / 2 + (-dy / len) * bow;
+        const cy = (sy + c.y2) / 2 + (dx / len) * bow;
         const at = (u: number) => {
             const v = 1 - u;
             return {
-                x: v * v * c.x1 + 2 * v * u * cx + u * u * c.x2,
-                y: v * v * c.y1 + 2 * v * u * cy + u * u * c.y2,
+                x: v * v * sx + 2 * v * u * cx + u * u * c.x2,
+                y: v * v * sy + 2 * v * u * cy + u * u * c.y2,
             };
         };
         // La línea para en la BASE de la punta: se recorre la curva hacia
@@ -217,9 +239,10 @@ const aggregated = computed(() => {
             else hi = mid;
         }
         const end = at(hi);
-        const qx = c.x1 + (cx - c.x1) * hi;
-        const qy = c.y1 + (cy - c.y1) * hi;
-        c.d = `M ${c.x1} ${c.y1} Q ${qx} ${qy} ${end.x} ${end.y}`;
+        const qx = sx + (cx - sx) * hi;
+        const qy = sy + (cy - sy) * hi;
+        const lead = c.via ? `M ${c.x1} ${c.y1} L ${sx} ${sy} ` : `M ${sx} ${sy} `;
+        c.d = `${lead}Q ${qx} ${qy} ${end.x} ${end.y}`;
         // Vértice en el punto de caída real, apertura hacia atrás siguiendo la
         // tangente de la curva en ese extremo.
         const angle = Math.atan2(c.y2 - cy, c.x2 - cx);

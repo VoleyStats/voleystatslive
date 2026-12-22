@@ -113,13 +113,28 @@ export const rotate180 = (p: Pt, b: CourtBox): Pt => ({ x: b.W - p.x, y: b.H - p
  * Origen y caída de una dirección tal como se dibujan: el equipo que actúa
  * siempre abajo. `rival` = la acción es del rival (vista girada 180º).
  */
-export function directionPoints(direction: string, rival: boolean, b: CourtBox): { from: Pt | null; to: Pt | null } {
+export function directionPoints(direction: string, rival: boolean, b: CourtBox): { from: Pt | null; to: Pt | null; via: Pt | null } {
     const parts = direction.split("#");
     const actor: Side = rival ? "rival" : "own";
     const other: Side = rival ? "own" : "rival";
     const view = (p: Pt | null) => (p && rival ? rotate180(p, b) : p);
+    // Blockout "origen#B<z>#caída": el balón pasa por el bloqueo del equipo
+    // que defiende antes de caer (auditoría 2026-12). Otros tramos
+    // intermedios no se dibujan.
+    const mid = parts.length === 3 && parts[1].startsWith("B") ? parts[1] : "";
     return {
         from: view(appPoint(parts[0], actor, b)),
         to: view(appPoint(parts[parts.length - 1], other, b)),
+        via: mid ? view(appPoint(mid, other, b)) : null,
     };
+}
+
+export type OutcomeFilter = "all" | "inplay" | "point" | "error";
+/** Filtro por resultado, relativo al equipo que actúa (`rival`). */
+export function matchesOutcome(to: unknown, rival: boolean, f: OutcomeFilter): boolean {
+    if (f === "all") return true;
+    const t = Number(to ?? 0);
+    if (f === "inplay") return t === 0;
+    if (f === "point") return t === (rival ? 2 : 1);
+    return t === (rival ? 1 : 2);
 }

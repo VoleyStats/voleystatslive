@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPoint, courtBox, directionPoints } from "./courtGeometry";
+import { appPoint, courtBox, directionPoints, matchesOutcome } from "./courtGeometry";
 
 // Caja de CourtMap.vue: W=320, H=600, M=24 → red y=300, colW≈90,67, rowH=92.
 const b = courtBox(320, 600, 24);
@@ -77,5 +77,25 @@ describe("courtGeometry (vectores calculados con CourtGeometry.swift)", () => {
         expect(directionPoints("-#6A", false, b).from).toBeNull();
         expect(directionPoints("4#-", false, b).to).toBeNull();
         expect(appPoint("X9", "own", b)).toBeNull();
+    });
+
+    it("blockout de 3 tramos: pasa por el bloqueo del que defiende", () => {
+        const ours = directionPoints("4A#B2#OB1", false, b);
+        near(ours.via, 69.33, 292);
+        near(ours.to, 69.33, 588);
+        const theirs = directionPoints("4A#B2#OT3", true, b);
+        near(theirs.via, 69.33, 292);
+        expect(directionPoints("4A#6B", false, b).via).toBeNull();
+        expect(directionPoints("4A#9C#OB1", false, b).via).toBeNull();
+    });
+
+    it("filtro por resultado relativo al equipo que actúa", () => {
+        expect(matchesOutcome(1, false, "point")).toBe(true);
+        expect(matchesOutcome(2, false, "error")).toBe(true);
+        expect(matchesOutcome(2, true, "point")).toBe(true);
+        expect(matchesOutcome(0, true, "inplay")).toBe(true);
+        expect(matchesOutcome(1, true, "point")).toBe(false);
+        expect(matchesOutcome(undefined, false, "inplay")).toBe(true);
+        expect(matchesOutcome(2, false, "all")).toBe(true);
     });
 });

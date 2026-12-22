@@ -600,6 +600,13 @@
     "allPlayers": "Todas"
   },
   "courtMap": {
+    "filterLabel": "Filtrar por resultado",
+    "filter": {
+      "all": "Todos",
+      "inplay": "En juego",
+      "point": "Punto",
+      "error": "Error"
+    },
     "attackUpUs": "Tus jugadoras atacan hacia arriba",
     "attackUpRival": "El rival ataca hacia arriba",
     "summaryEff": "Flecha verde = eficiencia ≥ 25 % · ámbar ≥ 10 % · roja por debajo · grosor = frecuencia",

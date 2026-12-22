@@ -600,6 +600,13 @@
     "allPlayers": "All"
   },
   "courtMap": {
+    "filterLabel": "Filter by outcome",
+    "filter": {
+      "all": "All",
+      "inplay": "In play",
+      "point": "Point",
+      "error": "Error"
+    },
     "attackUpUs": "Your players attack upward",
     "attackUpRival": "The opponent attacks upward",
     "summaryEff": "Green arrow = efficiency ≥ 25% · amber ≥ 10% · red below · thickness = how often it was used",
