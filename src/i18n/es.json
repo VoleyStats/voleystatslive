@@ -502,7 +502,11 @@
     "embedError": "YouTube no permite reproducir este vídeo aquí.",
     "openYoutube": "Abrir en YouTube",
     "unmute": "Activar sonido",
-    "upcoming": "Si el directo aún no ha empezado, verás la cuenta atrás de YouTube y arrancará solo."
+    "upcoming": "Si el directo aún no ha empezado, verás la cuenta atrás de YouTube y arrancará solo.",
+    "openYoutube": "Abrir en YouTube",
+    "modeFull": "Partido completo",
+    "modePlay": "Solo juego",
+    "modeHint": "Solo juego: cada punto desde su primera acción hasta la última, sin tiempos muertos."
   },
   "share": {
       "button": "Compartir",

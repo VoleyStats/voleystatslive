@@ -298,7 +298,11 @@ const onState = (k: number, state: number) => {
         if (c) s.player?.seekTo(c.start, true);
         return;
     }
-    if (k !== act.value) return;
+    if (k !== act.value) {
+        // VIDEO.md §16: la reserva nunca suena. Cualquier arranque suyo sin encargo se pausa.
+        if (state === YT_STATE.PLAYING) { try { s.player?.pauseVideo(); } catch { /* */ } }
+        return;
+    }
     if (state === YT_STATE.PLAYING) applyRate(s.player);
     // El vídeo acabó antes que el `end` del clip (p. ej. clip al final del vídeo).
     if (state === YT_STATE.ENDED && playing.value) advance();

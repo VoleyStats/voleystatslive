@@ -502,7 +502,11 @@
     "embedError": "YouTube doesn't allow playing this video here.",
     "openYoutube": "Open on YouTube",
     "unmute": "Turn sound on",
-    "upcoming": "If the live stream has not started yet, you will see the YouTube countdown and it will start by itself."
+    "upcoming": "If the live stream has not started yet, you will see the YouTube countdown and it will start by itself.",
+    "openYoutube": "Open on YouTube",
+    "modeFull": "Full match",
+    "modePlay": "Play only",
+    "modeHint": "Play only: each point from its first action to its last, without timeouts."
   },
   "share": {
       "button": "Share",

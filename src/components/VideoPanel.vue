@@ -45,6 +45,26 @@
         />
         <VideoConsent v-else-if="!media" @accepted="onAccepted" />
 
+        <!-- Partido completo / Solo juego (VIDEO.md §11.4): solo si el partido publica clips «g». -->
+        <div v-if="hasPlayClips" class="flex flex-col gap-1">
+            <div class="tabstrip flex items-center gap-1.5" role="group">
+                <button
+                    v-for="m in (['play', 'full'] as const)"
+                    :key="m"
+                    type="button"
+                    class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold border"
+                    :class="m === mode
+                        ? 'bg-brand-500/20 border-brand-400/50 text-white'
+                        : 'bg-white/[0.04] border-white/10 text-slate-400'"
+                    :aria-pressed="m === mode"
+                    @click="setMode(m)"
+                >
+                    {{ m === 'play' ? $t('video.modePlay') : $t('video.modeFull') }}
+                </button>
+            </div>
+            <p v-if="mode === 'play'" class="text-[11px] text-slate-500">{{ $t('video.modeHint') }}</p>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
             <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
                 <input v-model="chain" type="checkbox" class="accent-[#7ac943]" />
@@ -123,6 +143,22 @@ const initialSel = (): number => {
 };
 const sel = ref(Math.max(0, initialSel()));
 const source = computed(() => props.video.sources[sel.value] ?? props.video.sources[0]);
+
+// «Solo juego» (VIDEO.md §11.4): por defecto cuando el partido lo publica; la elección se recuerda
+// en este navegador (comodidad: si el almacenamiento falla, se vuelve al defecto).
+const MODE_KEY = "clipeo.video.mode";
+const hasPlayClips = computed(() => Object.values(props.video.points).some((p) => Array.isArray(p.g)));
+const readMode = (): "play" | "full" => {
+    try { return localStorage.getItem(MODE_KEY) === "full" ? "full" : "play"; } catch { return "play"; }
+};
+const mode = ref<"play" | "full">(readMode());
+const setMode = (m: "play" | "full") => {
+    mode.value = m;
+    try { localStorage.setItem(MODE_KEY, m); } catch { /* sin almacenamiento */ }
+};
+/** Tramo a reproducir de un punto según el modo (el «g» solo si existe). */
+const clipRange = (c: { start: number; end: number; g?: [number, number] }): [number, number] =>
+    mode.value === "play" && c.g ? c.g : [c.start, c.end];
 // `source.live` es false mientras la emisión no tiene `actual_start`: el directo
 // se decide por "partido en vivo + hay fuente".
 const isLiveNow = computed(() => !!source.value && props.matchLive);
@@ -192,7 +228,8 @@ const startClip = async (id: string) => {
     await nextTick();
     currentId = id;
     emit("playing", id);
-    await player.value?.playClip(src.id, c.start, c.end, !chain.value);
+    const [start, end] = clipRange(c);
+    await player.value?.playClip(src.id, start, end, !chain.value);
 };
 
 const onClipEnd = () => {
