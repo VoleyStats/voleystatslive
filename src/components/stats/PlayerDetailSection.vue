@@ -45,8 +45,8 @@
                     <p class="text-[11px] text-slate-400 mt-1">{{ $t('players.kpiReception') }}</p>
                 </div>
                 <div class="rounded-lg bg-white/[0.04] border border-white/10 py-3 text-center">
-                    <p class="text-lg font-display font-bold" :class="kpiServeTotal ? markColor(kpiServeMark) : 'text-slate-500'">
-                        {{ kpiServeTotal ? kpiServeMark : '—' }}
+                    <p class="text-lg font-display font-bold" :class="kpiServeTotal ? 'text-slate-200' : 'text-slate-500'">
+                        {{ kpiServePos }}
                     </p>
                     <p class="text-[11px] text-slate-400 mt-1">{{ $t('players.kpiServe') }}</p>
                 </div>
@@ -91,7 +91,7 @@
             <p class="text-sm font-semibold mb-3">{{ $t('stats.areas.serve') }}</p>
             <VueApexCharts type="donut" height="220" :options="serveDistChart.chartOptions" :series="serveDistChart.series" />
             <p class="text-xs text-slate-400 text-center mt-2">
-                {{ $t('team.colWonServing') }}: <span class="font-semibold text-slate-200">{{ wonServing }}</span>
+                {{ $t('team.colPgBp') }}: <span class="font-semibold text-slate-200">{{ pgbp }}</span>
             </p>
         </article>
 
@@ -199,17 +199,17 @@ import {
     efficiencyClass,
     efficiencyLabel,
     GRADE_COLORS,
+    RECEPTION_OK,
     RECEPTION_OVERPASS,
     isRival,
     isUnforced,
     mergeGradeBuckets,
-    perfectReceptionPercent,
     radarAxes,
-    receptionMarkLabel,
+    receptionPosLabel,
     receptionTotals,
     serveChart as buildServeChart,
-    serveMark,
-    wonServingByServer,
+    serveLine,
+    breakByServer,
     type AttackTotals,
     type DerivedCredits,
     type StatDoc,
@@ -295,29 +295,24 @@ const kpiAttack = computed(() =>
 );
 const kpiAttackEff = computed(() => attackEfficiency(kpiAttack.value));
 const kpiReception = computed(() => receptionTotals(props.stats, currentPlayerId.value));
-// Etiqueta canónica "NN% (MM%)" (ver `receptionMarkLabel`) — fusiona la nota
-// media y el % de recepciones perfectas en un único KPI (antes eran dos
-// cifras separadas), paridad con la app.
-const kpiReceptionMark = computed(() =>
-    kpiReception.value.total
-        ? receptionMarkLabel(kpiReception.value.sum / kpiReception.value.total, perfectReceptionPercent(kpiReception.value) ?? 0)
-        : "—"
-);
-// Saque (D1): por `server` (motor: `serveMark`/`serveChart`), sin K1 ni servidor rival.
-const playerServe = computed(() => serveMark(props.stats, props.derived, currentPlayerId.value));
+// Etiqueta canónica Pos% (#%) (`receptionPosLabel`, METRICS §2.3/§2.10).
+const kpiReceptionMark = computed(() => receptionPosLabel(kpiReception.value));
+// Saque (D1): por `server` (motor: `serveLine`/`serveChart`), sin K1 ni
+// servidor rival. Sin nota de saque (D6): KPI = Pos% ((aces + fuertes) / saques).
+const playerServe = computed(() => serveLine(props.stats, props.derived, currentPlayerId.value));
 const kpiServeTotal = computed(() => playerServe.value.total);
-const kpiServeMark = computed(() => playerServe.value.mark.toFixed(1));
+const kpiServePos = computed(() =>
+    playerServe.value.total ? Math.round((playerServe.value.positive / playerServe.value.total) * 100) + "%" : "—"
+);
 const kpiUnforced = computed(() => playerStats.value.filter(isUnforced).length);
 
-const markColor = (mark: string): string => {
-    const v = parseFloat(mark);
-    return v >= 2 ? "text-green-400" : v >= 1.5 ? "text-yellow-400" : "text-red-400";
-};
-
-// "Puntos ganados sacando": universo crudo (`allStats`, sin excluir admin),
-// `to === 1`, agrupado por `server.id` — mismo criterio que la columna
-// `wonServing` de `serveSkillTable` (teamTables.ts).
-const wonServing = computed(() => wonServingByServer(rawStats.value).get(currentPlayerId.value) ?? 0);
+// "P-G (BP%)": rallies ganados con ella al saque y su break point sobre los
+// rallies con ella al saque (universo crudo, sin admin) — misma cifra que la
+// columna `pgbp` de `serveSkillTable` (teamTables.ts).
+const pgbp = computed(() => {
+    const e = breakByServer(rawStats.value).get(currentPlayerId.value);
+    return e && e.total ? `${e.won} (${Math.round((e.won / e.total) * 100)}%)` : "—";
+});
 
 // ------------------------------------------------------------------ radar
 const RADAR_AXIS_ORDER = ["attack", "serve", "block", "dig", "receive"] as const;
@@ -395,11 +390,11 @@ const attackByGradeBuckets = computed(() => {
     return attackByReceptionGradeForMatch(props.stats, props.derived, filter);
 });
 const receptionGradeRows = computed(() =>
-    [3, 2, 1, RECEPTION_OVERPASS, 0]
+    [3, 2, RECEPTION_OK, 1, RECEPTION_OVERPASS, 0]
         .filter((g) => (attackByGradeBuckets.value.get(g)?.attempts ?? 0) > 0)
         .map((g) => {
             const b = attackByGradeBuckets.value.get(g)!;
-            return { grade: g, label: t(g === RECEPTION_OVERPASS ? "stats.recGradeOverpass" : `stats.recGrade${g}`), attempts: b.attempts, kills: b.kills, effLabel: efficiencyLabel(attackEfficiency(b)) };
+            return { grade: g, label: t(g === RECEPTION_OVERPASS ? "stats.recGradeOverpass" : g === RECEPTION_OK ? "stats.recGradeOk" : `stats.recGrade${g}`), attempts: b.attempts, kills: b.kills, effLabel: efficiencyLabel(attackEfficiency(b)) };
         })
 );
 const receptionGradeChart = computed(() => ({
@@ -448,6 +443,7 @@ const receptionDistribution = computed(() =>
     [
         { label: t("stats.recGrade3"), n: kpiReception.value.perfect, color: GRADE_COLORS[3] },
         { label: t("stats.recGrade2"), n: kpiReception.value.good, color: GRADE_COLORS[2] },
+        { label: t("stats.recGradeOk"), n: kpiReception.value.ok, color: GRADE_COLORS[RECEPTION_OK] },
         { label: t("stats.recGrade1"), n: kpiReception.value.bad, color: GRADE_COLORS[1] },
         { label: t("stats.recGradeOverpass"), n: kpiReception.value.overpass, color: GRADE_COLORS[RECEPTION_OVERPASS] },
         { label: t("stats.recGrade0"), n: kpiReception.value.errors, color: GRADE_COLORS[0] },

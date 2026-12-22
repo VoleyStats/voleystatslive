@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { useDocument } from "vuefire";
 import { db } from "../firebase";
-import { isMatchCacheable, isMatchFinished, sortChronological, type StatDoc } from "../utils/volleyStats";
+import { isMatchCacheable, isMatchFinished, sortChronological, toCanonicalRotations, type StatDoc } from "../utils/volleyStats";
 import type { TeamDoc, TeamMatchIndexEntry } from "../interfaces/firestore";
 
 // Capa de datos de estadísticas agregadas de un equipo (multipartido),
@@ -55,7 +55,9 @@ import type { TeamDoc, TeamMatchIndexEntry } from "../interfaces/firestore";
 // la web nunca lee (`player_in`, `rotationTurns`, `date`, `order`) dejaban de
 // caber en la cuota de 5 MB de localStorage a partir de ~5-7 partidos
 // cacheados (fallo silencioso de `writeCache`, ver más abajo).
-const CACHE_SCHEMA_VERSION = 3;
+// v4 (2.0.3): los stats cacheados ya guardan la numeración de rotación canónica
+// (`toCanonicalRotations`); las entradas v3 llevan la antigua y se descartan.
+const CACHE_SCHEMA_VERSION = 4;
 const CACHE_KEY_PREFIX = "vsl-team-match-v";
 const CONCURRENCY = 4;
 
@@ -141,6 +143,8 @@ function trimMatch(match: StatDoc): StatDoc {
         sets_scoreboard: match.sets_scoreboard ?? [],
         live: match.live,
         date: match.date ?? null,
+        n_players: match.n_players,
+        rotation_scheme: match.rotation_scheme,
     };
 }
 
@@ -219,9 +223,9 @@ export interface TeamMatchData {
 // por destreza…) — no necesitan (ni deben) pasar por el proxy reactivo de
 // Vue. Evita el coste de proxificación profunda y garantiza que la identidad
 // de objeto se conserva intacta desde la carga hasta el consumo.
-function rawStats(stats: StatDoc[]): StatDoc[] {
+function rawStats(stats: StatDoc[], match?: StatDoc | null): StatDoc[] {
     // `order` se reinicia por set: ordena cronológicamente (por partido).
-    return sortChronological(stats).map((s) => markRaw(s));
+    return sortChronological(toCanonicalRotations(stats, match)).map((s) => markRaw(s));
 }
 
 // Cuánto se espacian, como mínimo, los commits del agregado `matches`
@@ -442,16 +446,16 @@ export function useTeamStats(teamId: string) {
     // `getDocs` normal (server-first). No se usa si ya sabemos que la huella
     // cambió (`knownStale`): en ese caso la caché local podría reflejar el
     // estado ANTERIOR a la corrección, así que se va directo a servidor.
-    async function fetchStatsCacheFirst(code: string): Promise<StatDoc[]> {
+    async function fetchStatsCacheFirst(code: string, match?: StatDoc | null): Promise<StatDoc[]> {
         const q: Query = query(collection(db, "live_matches", code, "stats"), orderBy("order"));
         try {
             const cacheSnap = await getDocsFromCache(q);
-            if (!cacheSnap.empty) return rawStats(cacheSnap.docs.map((d) => d.data()));
+            if (!cacheSnap.empty) return rawStats(cacheSnap.docs.map((d) => d.data()), match);
         } catch {
             // Sin caché local (IndexedDB) para esta consulta todavía: cae a servidor.
         }
         const serverSnap = await getDocs(q);
-        return rawStats(serverSnap.docs.map((d) => d.data()));
+        return rawStats(serverSnap.docs.map((d) => d.data()), match);
     }
 
     watchEffect(async () => {
@@ -499,11 +503,12 @@ export function useTeamStats(teamId: string) {
                 // cacheable (en directo/incierto), va directo a servidor.
                 const stats =
                     m.cacheable && !staleFingerprint.has(m.code)
-                        ? await fetchStatsCacheFirst(m.code)
+                        ? await fetchStatsCacheFirst(m.code, m.match)
                         : rawStats(
                               (
                                   await getDocs(query(collection(db, "live_matches", m.code, "stats"), orderBy("order")))
-                              ).docs.map((d) => d.data())
+                              ).docs.map((d) => d.data()),
+                              m.match
                           );
                 m.stats = stats;
                 m.statsLoaded = true;
@@ -520,7 +525,7 @@ export function useTeamStats(teamId: string) {
                     const unsub = onSnapshot(
                         query(collection(db, "live_matches", m.code, "stats"), orderBy("order")),
                         (q) => {
-                            m.stats = rawStats(q.docs.map((d) => d.data()));
+                            m.stats = rawStats(q.docs.map((d) => d.data()), m.match);
                             commitMatches();
                         }
                     );

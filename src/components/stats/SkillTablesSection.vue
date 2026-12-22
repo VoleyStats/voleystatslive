@@ -35,7 +35,7 @@
                 <thead>
                     <tr class="text-xs text-slate-400">
                         <th class="text-left font-normal pb-2 pr-2">{{ $t('team.colPlayer') }}</th>
-                        <th v-for="c in currentSkillTable.columns" :key="c.key" class="text-center font-normal pb-2 px-1 w-12">
+                        <th v-for="c in currentSkillTable.columns" :key="c.key" class="text-center font-normal pb-2 px-1 w-12" :class="c.text ? 'whitespace-nowrap' : ''">
                             {{ $t(c.labelKey) }}
                         </th>
                         <th v-if="currentSkillTable.markLabelKey" class="text-center font-normal pb-2 px-1 whitespace-nowrap">
@@ -47,7 +47,7 @@
                     <tr v-for="row in currentSkillTable.rows" :key="row.id" class="border-t border-white/5">
                         <td class="py-1.5 pr-2 truncate max-w-[140px]">{{ row.name }}</td>
                         <td v-for="c in currentSkillTable.columns" :key="c.key" class="text-center py-1.5 px-1">
-                            {{ row.values[c.key] }}
+                            {{ c.text ? row.texts?.[c.key] : row.values[c.key] }}
                         </td>
                         <td v-if="currentSkillTable.markLabelKey" class="text-center py-1.5 px-1 font-semibold text-brand-300 whitespace-nowrap">
                             {{ row.mark }}
@@ -56,7 +56,7 @@
                     <tr class="border-t border-white/10 font-semibold text-slate-200">
                         <td class="py-1.5 pr-2">{{ $t('team.rowTotal') }}</td>
                         <td v-for="c in currentSkillTable.columns" :key="c.key" class="text-center py-1.5 px-1">
-                            {{ currentSkillTable.total.values[c.key] }}
+                            {{ c.text ? currentSkillTable.total.texts?.[c.key] : currentSkillTable.total.values[c.key] }}
                         </td>
                         <td v-if="currentSkillTable.markLabelKey" class="text-center py-1.5 px-1 text-brand-300 whitespace-nowrap">
                             {{ currentSkillTable.total.mark }}

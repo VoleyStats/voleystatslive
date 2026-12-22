@@ -291,9 +291,17 @@
                                 <p class="text-lg font-display font-bold text-brand-300">{{ pct(kpiBreak.won, kpiBreak.total) }}</p>
                                 <p class="text-[11px] text-slate-400 leading-4 mt-1">{{ $t('stats.break') }}<br />{{ kpiBreak.won }}/{{ kpiBreak.total }}</p>
                             </div>
+                            <div class="rounded-lg bg-white/[0.04] border border-white/10 py-3 text-center" :title="$t('stats.modSideOutHint')">
+                                <p class="text-lg font-display font-bold text-brand-300">{{ pct(kpiModSideOut.won, kpiModSideOut.total) }}</p>
+                                <p class="text-[11px] text-slate-400 leading-4 mt-1">{{ $t('stats.modSideOut') }}<br />{{ kpiModSideOut.won }}/{{ kpiModSideOut.total }}</p>
+                            </div>
+                            <div class="rounded-lg bg-white/[0.04] border border-white/10 py-3 text-center" :title="$t('stats.sideOutDiffHint')">
+                                <p class="text-lg font-display font-bold" :class="kpiSideOutDiff === null ? 'text-slate-500' : kpiSideOutDiff >= 0 ? 'text-volt-400' : 'text-red-400'">{{ kpiSideOutDiff === null ? '—' : signedPp(kpiSideOutDiff) }}</p>
+                                <p class="text-[11px] text-slate-400 leading-4 mt-1">{{ $t('stats.sideOutDiff') }}</p>
+                            </div>
                             <div class="rounded-lg bg-white/[0.04] border border-white/10 py-3 text-center">
                                 <p class="text-lg font-display font-bold text-slate-200">{{ kpiReceptionMark }}</p>
-                                <p class="text-[11px] text-slate-400 leading-4 mt-1">{{ $t('team.receptionMark') }}<br />{{ kpiReception.total }}</p>
+                                <p class="text-[11px] text-slate-400 leading-4 mt-1">{{ $t('stats.posPctMerged') }}<br />{{ kpiReception.total }}</p>
                             </div>
                             <div class="rounded-lg bg-white/[0.04] border border-white/10 py-3 text-center">
                                 <p class="text-lg font-display font-bold" :class="kpiAttack.attempts ? efficiencyClass(kpiAttackEff) : 'text-slate-500'">{{ kpiAttack.attempts ? efficiencyLabel(kpiAttackEff) : '—' }}</p>
@@ -432,9 +440,11 @@ import {
     mergeGradeBuckets,
     NO_CREDITS,
     pct,
-    perfectReceptionPercent,
     radarAxes,
-    receptionMarkLabel,
+    receptionPosLabel,
+    modifiedSideOut,
+    sideOutDifferential,
+    signedPp,
     receptionTotals,
     serveLine,
     sideOutStats,
@@ -636,13 +646,13 @@ const gameStatsByMatch = computed(() => loadedMatches.value.map((m) => (m.stats 
 const kpiSideOut = computed(() => sideOutStats(pointEnders.value));
 const kpiBreak = computed(() => breakStats(pointEnders.value));
 const kpiReception = computed(() => receptionTotals(gameStats.value));
-// Etiqueta canónica "NN% (MM%)" — ver comentario homólogo en
-// PlayerDetailSection.vue / `receptionMarkLabel`.
-const kpiReceptionMark = computed(() =>
-    kpiReception.value.total > 0
-        ? receptionMarkLabel(kpiReception.value.sum / kpiReception.value.total, perfectReceptionPercent(kpiReception.value) ?? 0)
-        : "—"
-);
+// modSO% (D7) y diferencial de side-out (METRICS §2.1). FBSO no se calcula
+// aquí: necesita la secuencia ordenada de UN partido (los stats concatenados
+// de varios partidos no se pueden recorrer como un solo rally).
+const kpiModSideOut = computed(() => modifiedSideOut(pointEnders.value));
+const kpiSideOutDiff = computed(() => sideOutDifferential(kpiSideOut.value, kpiBreak.value));
+// Etiqueta canónica Pos% (#%) (`receptionPosLabel`).
+const kpiReceptionMark = computed(() => receptionPosLabel(kpiReception.value));
 // Eficiencia de ataque `(puntos − errores)/ataques` (METRICS.md D2): puntos con
 // `isKill` (incluye los derivados, ver A), errores 16/17 (bloqueados dentro).
 const kpiAttack = computed(() => attackTotals(gameStats.value, derivedCredits.value));
@@ -767,6 +777,7 @@ const receptionHistory = computed(() => {
     const good: number[] = [];
     const bad: number[] = [];
     const overpass: number[] = [];
+    const ok: number[] = [];
     const errors: number[] = [];
     for (const m of chronologicalLoaded.value) {
         const r = receptionTotals(m.stats);
@@ -774,9 +785,10 @@ const receptionHistory = computed(() => {
         good.push(r.good);
         bad.push(r.bad);
         overpass.push(r.overpass);
+        ok.push(r.ok);
         errors.push(r.errors);
     }
-    return { perfect, good, bad, overpass, errors };
+    return { perfect, good, bad, overpass, ok, errors };
 });
 const attackHistory = computed(() => {
     const kills: number[] = [];
@@ -813,16 +825,21 @@ const serveChart = computed(() => ({
     chartOptions: <ApexOptions>{ ...lineChartBase(), colors: ["#CBFB45", "#F87171"] },
 }));
 
-const receptionChart = computed(() => ({
+// La serie "!" solo aparece si algún partido tiene recepciones "!".
+const receptionChart = computed(() => {
+    const hasOk = receptionHistory.value.ok.some((n) => n > 0);
+    return {
     series: [
         { name: t("stats.recGrade3"), data: receptionHistory.value.perfect },
         { name: t("stats.recGrade2"), data: receptionHistory.value.good },
+        ...(hasOk ? [{ name: t("stats.recGradeOk"), data: receptionHistory.value.ok }] : []),
         { name: t("stats.recGrade1"), data: receptionHistory.value.bad },
         { name: t("stats.recGradeOverpass"), data: receptionHistory.value.overpass },
         { name: t("stats.recGrade0"), data: receptionHistory.value.errors },
     ],
-    chartOptions: <ApexOptions>{ ...lineChartBase(), colors: [GRADE_COLORS[3], GRADE_COLORS[2], GRADE_COLORS[1], GRADE_COLORS[-1], GRADE_COLORS[0]] },
-}));
+    chartOptions: <ApexOptions>{ ...lineChartBase(), colors: [GRADE_COLORS[3], GRADE_COLORS[2], ...(hasOk ? [GRADE_COLORS[1.5]] : []), GRADE_COLORS[1], GRADE_COLORS[-1], GRADE_COLORS[0]] },
+    };
+});
 
 const attackChart = computed(() => ({
     series: [
