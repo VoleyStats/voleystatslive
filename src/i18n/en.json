@@ -444,7 +444,15 @@
       "adjust": "Adjust",
       "freeball": "Free ball",
       "downhit": "Free"
-    }
+    },
+    "modSideOut": "Modified side-out",
+    "modSideOutHint": "Excluding their serve errors",
+    "rotationSoMod": "Mod. SO",
+    "sideOutDiff": "Side-out differential",
+    "sideOutDiffHint": "Your side-out minus theirs",
+    "fbso": "First-ball side-out",
+    "fbsoHint": "Side-outs won with the first attack after the pass",
+    "posPctMerged": "Reception Pos% (#%)"
   },
   "video": {
     "title": "Video",
@@ -501,8 +509,8 @@
     "directionsTitle": "Directions",
     "kpiPoints": "Points",
     "kpiAttack": "Attack",
-    "kpiReception": "Reception",
-    "kpiServe": "Serve",
+    "kpiReception": "Reception Pos% (#%)",
+    "kpiServe": "Serve Pos%",
     "kpiUnforced": "Unforced"
   },
   "team": {
@@ -536,7 +544,6 @@
     "streakLost": "losses in a row",
     "recentForm": "Recent form",
     "kpis": "Team performance",
-    "receptionMark": "Reception",
     "attackEff": "Attack efficiency",
     "unforced": "Unforced errors",
     "byArea": "Totals by area",
@@ -564,7 +571,7 @@
     "rotationsAverages": "Averages",
     "colSO": "SO%",
     "colBR": "BR%",
-    "colRec": "Rec",
+    "colRec": "Rec Pos%",
     "colEff": "Eff.",
     "colErr": "Err",
     "colPts": "Pts",
@@ -584,20 +591,19 @@
     "col3": "3",
     "col2": "2",
     "col1": "1",
-    "colWonServing": "Pts serving",
     "colBlocks": "Blocks",
     "colNet": "Net",
     "colHandling": "Handling",
     "colRotationFault": "Rotation",
     "colUnderNet": "Invasion",
     "markEff": "Efficiency",
-    "markServe03": "Grade /3",
-    "markReceivePct": "Reception % (perfect)",
-    "markFree03": "Grade /3",
     "directionsTitle": "Team directions",
     "directionsUs": "Us",
     "directionsRival": "Rival",
-    "allPlayers": "All"
+    "allPlayers": "All",
+    "colServePos": "Pos%",
+    "colPgBp": "P-G (BP%)",
+    "posPctMerged": "Pos% (#%)"
   },
   "courtMap": {
     "attackUpUs": "Your players attack upward",

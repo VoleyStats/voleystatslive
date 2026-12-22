@@ -4,7 +4,7 @@
         <div class="overflow-x-auto">
             <div class="grid grid-cols-[auto_auto_auto_auto_auto_auto_auto_auto] gap-x-1 gap-y-1.5 text-xs items-center min-w-[560px]">
                 <span></span>
-                <span class="text-center text-slate-400 px-1">{{ $t('team.colSO') }}</span>
+                <span class="text-center text-slate-400 px-1" :title="$t('stats.modSideOutHint')">{{ $t('stats.rotationSoMod') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colBR') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colRec') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colEff') }}</span>
@@ -24,7 +24,7 @@
                 <span class="font-semibold text-slate-400 px-1 pt-2 border-t border-white/10">{{ $t('team.rotationsAverages') }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ pct(kpiSideOut.won, kpiSideOut.total) }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ pct(kpiBreak.won, kpiBreak.total) }}</span>
-                <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ receptionMarkPercent(rotationAverages.rec) }}</span>
+                <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ Math.round(rotationAverages.rec * 100) }}%</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ efficiencyLabel(rotationAverages.eff) }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ Math.round(rotationAverages.err * 100) }}%</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ rotationAverages.rallies }}</span>
@@ -109,12 +109,11 @@ import {
     RECEPTION_OVERPASS,
     isPointEnder,
     pct,
-    receptionMarkPercent,
     receptionTotals,
     rotationAttackEfficiency,
     rotationBreakdown,
     setterConnections,
-    sideOutStats,
+    modifiedSideOut,
     type AttackTotals,
     type DerivedCredits,
     type GradeBucket,
@@ -144,7 +143,7 @@ const { t } = useI18n();
 // porque las medias de rotación necesitan side-out/break/recepción/ataque
 // del mismo ámbito que `stats`). ---
 const pointEnders = computed(() => props.stats.filter(isPointEnder));
-const kpiSideOut = computed(() => sideOutStats(pointEnders.value));
+const kpiSideOut = computed(() => modifiedSideOut(pointEnders.value));
 const kpiBreak = computed(() => breakStats(pointEnders.value));
 const kpiReception = computed(() => receptionTotals(props.stats));
 const kpiAttack = computed(() => attackTotals(props.stats, props.derived));
@@ -157,7 +156,7 @@ const rotationAverages = computed(() => {
     return {
         so: kpiSideOut.value.total ? kpiSideOut.value.won / kpiSideOut.value.total : 0,
         br: kpiBreak.value.total ? kpiBreak.value.won / kpiBreak.value.total : 0,
-        rec: kpiReception.value.total ? kpiReception.value.sum / kpiReception.value.total : 0,
+        rec: kpiReception.value.total ? (kpiReception.value.perfect + kpiReception.value.good) / kpiReception.value.total : 0,
         eff: attackEfficiency(kpiAttack.value),
         err: ralliesSum ? errSum / ralliesSum : 0,
         rallies: ralliesSum,
@@ -183,16 +182,16 @@ function heatStyle(value: number, mean: number, spread: number, invert: boolean,
 const rotationCells = computed(() => {
     const avg = rotationAverages.value;
     return rotationRows.value.map((r) => {
-        const soRate = r.soTotal ? r.soWon / r.soTotal : 0;
+        const soRate = r.soModTotal ? r.soModWon / r.soModTotal : 0;
         const brRate = r.brTotal ? r.brWon / r.brTotal : 0;
-        const recRate = r.recTotal ? r.recSum / r.recTotal : 0;
+        const recRate = r.recTotal ? r.recPositive / r.recTotal : 0;
         const effRate = rotationAttackEfficiency(r);
         const errRate = r.rallies ? r.ourErrors / r.rallies : 0;
         return {
             n: r.n,
-            so: { text: r.soTotal ? pct(r.soWon, r.soTotal) : "—", style: heatStyle(soRate, avg.so, 0.15, false, r.soTotal > 0) },
+            so: { text: r.soModTotal ? pct(r.soModWon, r.soModTotal) : "—", style: heatStyle(soRate, avg.so, 0.15, false, r.soModTotal > 0) },
             br: { text: r.brTotal ? pct(r.brWon, r.brTotal) : "—", style: heatStyle(brRate, avg.br, 0.15, false, r.brTotal > 0) },
-            rec: { text: r.recTotal ? receptionMarkPercent(recRate) : "—", style: heatStyle(recRate, avg.rec, 0.6, false, r.recTotal > 0) },
+            rec: { text: r.recTotal ? pct(r.recPositive, r.recTotal) : "—", style: heatStyle(recRate, avg.rec, 0.2, false, r.recTotal > 0) },
             eff: { text: r.atkTotal ? efficiencyLabel(effRate) : "—", style: heatStyle(effRate, avg.eff, 0.15, false, r.atkTotal > 0) },
             err: {
                 text: r.rallies ? `${r.ourErrors} · ${Math.round(errRate * 100)}%` : "—",
