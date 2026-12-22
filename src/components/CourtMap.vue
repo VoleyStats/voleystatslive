@@ -59,7 +59,7 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { ATTACK_IDS, NO_CREDITS, directionEfficiency, attackEfficiency, efficiencyHex, type DerivedCredits } from "../utils/volleyStats";
+import { ATTACK_IDS, NO_CREDITS, directionEfficiency, attackEfficiency, efficiencyHex, shrinkRate, type DerivedCredits } from "../utils/volleyStats";
 import { courtBox, directionPoints } from "../utils/courtGeometry";
 
 // Pista SVG con los corredores de ataque construidos desde el formato de
@@ -139,11 +139,24 @@ const attacks = computed(() =>
 
 const total = computed(() => attacks.value.length);
 
+// Regla única de color de ruta (auditoría 2026-12, B-04; igual en iOS,
+// Android y PDF). Por debajo de ROUTE_FLOOR una ruta se dibuja pero en
+// neutro: 1/1 no es "100%".
+//  - Ataque: eficiencia (puntos − errores)/intentos, mínimo 3 intentos,
+//    bandas de las tablas (verde ≥25%, ámbar ≥10%).
+//  - Resto: % ganado entre los decididos, mínimo 3 decididos, suavizado hacia
+//    el 50% (`shrinkRate`, k=12) como `CourtFlow.color` de iOS.
+const ROUTE_FLOOR = 3;
+const NEUTRAL = "#e2e8f0";
 function corridorColor(wins: number, fails: number): string {
     const decided = wins + fails;
-    if (decided === 0) return "#e2e8f0";
-    const r = wins / decided;
+    if (decided < ROUTE_FLOOR) return NEUTRAL;
+    const r = shrinkRate(wins, decided, 0.5);
     return r >= 0.66 ? "#4ade80" : r >= 0.4 ? "#facc15" : "#f87171";
+}
+function attackRouteColor(rows: any[]): string {
+    if (rows.length < ROUTE_FLOOR) return NEUTRAL;
+    return efficiencyHex(attackEfficiency(directionEfficiency(rows, props.derived)));
 }
 
 const aggregated = computed(() => {
@@ -166,7 +179,7 @@ const aggregated = computed(() => {
     const list = [...map.values()];
     const maxC = Math.max(...list.map((c) => c.count), 1);
     for (const c of list) {
-        c.color = isAttackFamily.value ? efficiencyHex(attackEfficiency(directionEfficiency(c.rows, props.derived))) : corridorColor(c.wins, c.fails);
+        c.color = isAttackFamily.value ? attackRouteColor(c.rows) : corridorColor(c.wins, c.fails);
         // Peso 0..1 dentro del rango de frecuencias de este mapa. Si todas las
         // rutas valen lo mismo (lo habitual con subzonas) se pintan todas a
         // peso medio en vez de todas finas o todas gruesas.
