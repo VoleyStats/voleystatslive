@@ -60,17 +60,20 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { ATTACK_IDS, NO_CREDITS, directionEfficiency, attackEfficiency, efficiencyHex, type DerivedCredits } from "../utils/volleyStats";
+import { courtBox, directionPoints } from "../utils/courtGeometry";
 
 // Pista SVG con los corredores de ataque construidos desde el formato de
 // dirección de la app ("from#to", zonas "4A", red "N3", fuera "OT2/OL4",
 // bloqueo "B3"). El atacante (propio o rival) siempre ataca de abajo hacia
-// arriba, igual que registra la app, así el mismo render sirve para ambos.
+// arriba: la vista del rival es el marco de la app girado 180º. Toda la
+// geometría (celdas, subzonas, red, fuera, bloqueo, saque) vive en
+// `utils/courtGeometry.ts`, copia de `CourtGeometry.swift`.
 
 // `actionIds` acota la familia de acciones a agregar (por defecto ataque,
 // como hasta ahora en GeneralStats/PlayerDetailSection). Las estadísticas de
 // equipo (TeamMatches.vue) pasan la familia de saque reutilizando el mismo render:
 // el saque también codifica `direction` como "S5/S6/S1#<zona-caída>" (ver
-// `Capture.swift`), que `fromPoint`/`toPoint` ya interpretan sin cambios.
+// `Capture.swift`), que `directionPoints` ya interpreta.
 const props = withDefaults(
     defineProps<{
         stats: any[];
@@ -96,91 +99,9 @@ const netY = H / 2;
 const colW = (W - 2 * M) / 3;
 const rowH = (netY - M) / 3;
 const third = rowH; // línea de 3 metros ≈ primera fila
+const box = courtBox(W, H, M);
 
 const aid = (s: any): string => String(s?.action?.id ?? "");
-
-// Distribución de zonas idéntica a la app (DirectionsCourt):
-// mitad propia (abajo, de la red hacia fuera) y mitad rival (arriba).
-const OWN_ROWS = [["4", "3", "2"], ["7", "8", "9"], ["5", "6", "1"]];
-const RIVAL_ROWS = [["2", "3", "4"], ["9", "8", "7"], ["1", "6", "5"]];
-// Cada zona se parte en 4 subzonas: mitad de red (A/B) vs mitad de fondo
-// (D/C), izquierda/derecha, SIEMPRE en el marco de visión del equipo que
-// actúa. La rejilla rival está girada 180º (crece hacia la red y el rival
-// mira al revés), así que usa la matriz rotada — mismo criterio que
-// `CourtGeometry.rivalSubzones` en iOS y `CourtRows.rivalSubzones` en Android.
-const OWN_SUBZONES = [["A", "B"], ["D", "C"]];
-const RIVAL_SUBZONES = [["C", "D"], ["B", "A"]];
-
-// Centro de una celda: un token completo ("6B") cae en su cuarto de zona, un
-// dígito suelto ("6") en el centro de la zona. Las apps agregan las
-// trayectorias por SUBZONA, así que dos rutas distintas de la misma zona
-// tienen que salir de puntos distintos y no apilarse en el centro.
-function cellCenter(token: string, top: boolean): { x: number; y: number } | null {
-    const rows = top ? RIVAL_ROWS : OWN_ROWS;
-    const zone = token[0];
-    for (let r = 0; r < 3; r++) {
-        const c = rows[r].indexOf(zone);
-        if (c < 0) continue;
-        const sub = top ? RIVAL_SUBZONES : OWN_SUBZONES;
-        let dc = 0.5;
-        let dr = 0.5;
-        const letter = token[1];
-        if (letter) {
-            for (let sr = 0; sr < 2; sr++) {
-                const sc = sub[sr].indexOf(letter);
-                if (sc >= 0) {
-                    dc = sc * 0.5 + 0.25;
-                    dr = sr * 0.5 + 0.25;
-                    break;
-                }
-            }
-        }
-        const x = M + (c + dc) * colW;
-        const y = top ? netY - (r + dr) * rowH : netY + (r + dr) * rowH;
-        return { x, y };
-    }
-    return null;
-}
-
-// Origen del ataque (token from): celda propia, saque S* o desconocido.
-function fromPoint(token: string): { x: number; y: number } | null {
-    if (!token || token === "-") return null;
-    if (token.startsWith("S")) {
-        const cols: Record<string, number> = { "5": 0, "6": 1, "1": 2 };
-        const c = cols[token.slice(1)] ?? 1;
-        return { x: M + c * colW + colW / 2, y: H - M / 2 };
-    }
-    return cellCenter(token, false);
-}
-
-// Caída (token to): celda rival, red N*, fuera O*, bloqueo B*.
-function toPoint(token: string): { x: number; y: number } | null {
-    if (!token || token === "-") return null;
-    if (token.startsWith("N")) {
-        const cols: Record<string, number> = { "4": 0, "3": 1, "2": 2 };
-        const c = cols[token.slice(1)] ?? 1;
-        return { x: M + c * colW + colW / 2, y: netY };
-    }
-    if (token.startsWith("B")) {
-        const cols: Record<string, number> = { "2": 2, "3": 1, "4": 0 };
-        const c = cols[token.slice(1)] ?? 1;
-        return { x: M + c * colW + colW / 2, y: netY - 8 };
-    }
-    if (token.startsWith("OT")) {
-        const c = (Number(token.slice(2)) || 2) - 1;
-        return { x: M + c * colW + colW / 2, y: M / 2 };
-    }
-    if (token.startsWith("OB")) {
-        const c = (Number(token.slice(2)) || 2) - 1;
-        return { x: M + c * colW + colW / 2, y: H - M / 2 };
-    }
-    if (token.startsWith("OL") || token.startsWith("OR")) {
-        const r = (Number(token.slice(2)) || 3) - 1;
-        const x = token.startsWith("OL") ? M / 2 : W - M / 2;
-        return { x, y: M + (r + 0.5) * ((H - 2 * M) / 6) };
-    }
-    return cellCenter(token, true);
-}
 
 interface Corridor {
     x1: number; y1: number; x2: number; y2: number;
@@ -229,8 +150,7 @@ const aggregated = computed(() => {
     const map = new Map<string, Corridor>();
     for (const s of attacks.value) {
         const parts = String(s.direction).split("#");
-        const from = fromPoint(parts[0]);
-        const to = toPoint(parts[parts.length - 1]);
+        const { from, to } = directionPoints(String(s.direction), props.rival, box);
         if (!from || !to) continue;
         const key = `${parts[0]}→${parts[parts.length - 1]}`;
         const win = props.rival ? s.to === 2 : s.to === 1;
