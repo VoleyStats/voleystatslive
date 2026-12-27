@@ -28,6 +28,7 @@ import {
     receptionTotals,
     radarAxes,
     ratings,
+    modifiedSideOutStats,
     rotationBreakdown,
     serveBreakdown,
     serveChart,
@@ -592,5 +593,26 @@ describe("notas nuevas ! (51 recepción / 52 saque)", () => {
         const d = deriveCredits(rows);
         expect(serveMark(rows, d, "p1").mark).toBe(1);
         expect(serveChart(rows, d, "p1")).toMatchObject({ total: 2, medium: 2 });
+    });
+});
+
+describe("side-out modificado (modSO%)", () => {
+    // Rallies con saque rival: ganado normal, perdido normal, y dos que cierra
+    // un error de saque del rival (15 y 32 en fila rival) -> no cuentan.
+    const rows = [
+        rv("9", { to: 1, rot: 1 }),
+        rv("9", { to: 2, rot: 1 }),
+        rv("15", { to: 1, rot: 1 }),
+        rv("32", { to: 1, rot: 2 }),
+        st("15", { to: 2, rot: 2 }), // error de saque PROPIO (server propio): es break, no toca el SO
+    ];
+    it("quita de numerador y denominador los errores de saque del rival", () => {
+        expect(sideOutStats(rows)).toEqual({ total: 4, won: 3 });
+        expect(modifiedSideOutStats(rows)).toEqual({ total: 2, won: 1 });
+    });
+    it("por rotación: soWon/soTotal modificados; rallies y netDiff siguen crudos; BP crudo", () => {
+        const r = rotationBreakdown(rows, deriveCredits(rows));
+        expect(r[0]).toMatchObject({ n: 1, soTotal: 2, soWon: 1, rallies: 3, netDiff: 2 * 2 - 3 });
+        expect(r[1]).toMatchObject({ n: 2, soTotal: 0, soWon: 0, brTotal: 1, brWon: 0, rallies: 2 });
     });
 });

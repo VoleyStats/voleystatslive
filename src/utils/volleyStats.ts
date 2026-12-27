@@ -354,6 +354,14 @@ export function sideOutStats(pointEnders: StatDoc[]): WinLoss {
     return { total: rec.length, won: rec.filter((s) => s.to === 1).length };
 }
 
+// Side-out modificado (modSO%, METRICS.md §2.1): el side-out sin los rallies
+// que cierra una fila DEL RIVAL con error de saque (15, 32): ahí no hubo que
+// recibir. Misma regla que `modifiedSideOutRecord` de la app.
+export const isRivalServeError = (s: StatDoc): boolean => isRival(s) && SERVE_ERR_IDS.includes(aid(s));
+export function modifiedSideOutStats(pointEnders: StatDoc[]): WinLoss {
+    return sideOutStats(pointEnders.filter((s) => !isRivalServeError(s)));
+}
+
 // Break: puntos jugados con saque propio (por `server`).
 export function breakStats(pointEnders: StatDoc[]): WinLoss {
     const srv = pointEnders.filter((s) => !rivalServing(s));
@@ -925,8 +933,12 @@ export function isMatchNotStarted(match: StatDoc, statsCount: number | null, now
 // ------------------------------------------------------------------------
 export interface RotationRow {
     n: number;
+    /** Side-out modificado (modSO%): sin los rallies que cierra un error de saque del rival. */
     soWon: number;
     soTotal: number;
+    /** Rallies con saque rival, crudos (para `rallies`/`netDiff`). */
+    rivalServes: number;
+    rawSoWon: number;
     brWon: number;
     brTotal: number;
     recSum: number;
@@ -953,11 +965,15 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         if (!Number.isFinite(r) || r < 1 || r > 6) continue;
         const e =
             map.get(r) ??
-            ({ n: r, soWon: 0, soTotal: 0, brWon: 0, brTotal: 0, recSum: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
+            ({ n: r, soWon: 0, soTotal: 0, rivalServes: 0, rawSoWon: 0, brWon: 0, brTotal: 0, recSum: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
         if (s.to !== 0) {
             if (rivalServing(s)) {
-                e.soTotal++;
-                if (s.to === 1) e.soWon++;
+                e.rivalServes++;
+                if (s.to === 1) e.rawSoWon++;
+                if (!isRivalServeError(s)) {
+                    e.soTotal++;
+                    if (s.to === 1) e.soWon++;
+                }
             } else {
                 e.brTotal++;
                 if (s.to === 1) e.brWon++;
@@ -979,8 +995,8 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         map.set(r, e);
     }
     for (const e of map.values()) {
-        e.rallies = e.soTotal + e.brTotal;
-        e.netDiff = (e.soWon + e.brWon) * 2 - e.rallies;
+        e.rallies = e.rivalServes + e.brTotal;
+        e.netDiff = (e.rawSoWon + e.brWon) * 2 - e.rallies;
     }
     return [...map.values()]
         .filter((e) => e.rallies > 0)

@@ -4,7 +4,7 @@
         <div class="overflow-x-auto">
             <div class="grid grid-cols-[auto_auto_auto_auto_auto_auto_auto_auto] gap-x-1 gap-y-1.5 text-xs items-center min-w-[560px]">
                 <span></span>
-                <span class="text-center text-slate-400 px-1">{{ $t('team.colSO') }}</span>
+                <span class="text-center text-slate-400 px-1" :title="$t('team.colSOHint')">{{ $t('team.colSOMod') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colBR') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colRec') }}</span>
                 <span class="text-center text-slate-400 px-1">{{ $t('team.colEff') }}</span>
@@ -114,7 +114,7 @@ import {
     rotationAttackEfficiency,
     rotationBreakdown,
     setterConnections,
-    sideOutStats,
+    modifiedSideOutStats,
     type AttackTotals,
     type DerivedCredits,
     type GradeBucket,
@@ -144,7 +144,7 @@ const { t } = useI18n();
 // porque las medias de rotación necesitan side-out/break/recepción/ataque
 // del mismo ámbito que `stats`). ---
 const pointEnders = computed(() => props.stats.filter(isPointEnder));
-const kpiSideOut = computed(() => sideOutStats(pointEnders.value));
+const kpiSideOut = computed(() => modifiedSideOutStats(pointEnders.value));
 const kpiBreak = computed(() => breakStats(pointEnders.value));
 const kpiReception = computed(() => receptionTotals(props.stats));
 const kpiAttack = computed(() => attackTotals(props.stats, props.derived));

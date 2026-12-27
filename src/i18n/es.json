@@ -564,6 +564,8 @@
     "rotationsTitle": "Rotaciones (360°)",
     "rotationsAverages": "Medias",
     "colSO": "SO%",
+    "colSOMod": "SO mod.",
+    "colSOHint": "Sin contar sus errores de saque",
     "colBR": "BR%",
     "colRec": "Rec",
     "colEff": "Efic.",

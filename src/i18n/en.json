@@ -564,6 +564,8 @@
     "rotationsTitle": "Rotations (360°)",
     "rotationsAverages": "Averages",
     "colSO": "SO%",
+    "colSOMod": "Mod. SO",
+    "colSOHint": "Not counting their serve errors",
     "colBR": "BR%",
     "colRec": "Rec",
     "colEff": "Eff.",
