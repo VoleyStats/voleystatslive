@@ -53,11 +53,6 @@
                 <path :d="a.d" fill="none" :stroke="a.color" :stroke-width="a.width" stroke-linecap="round" />
                 <polygon :points="a.head" :fill="a.color" />
             </g>
-
-            <!-- etiqueta del atacante -->
-            <text :x="W / 2" :y="H - 6" text-anchor="middle" fill="#94a3b8" font-size="11">
-                {{ attackerLabel }}
-            </text>
         </svg>
 
         <p v-if="total === 0" class="text-xs text-slate-500">{{ $t('courtMap.noDirections') }}</p>
@@ -69,7 +64,6 @@
 
 <script lang="ts" setup>
 import { computed, ref } from "vue";
-import { useI18n } from "vue-i18n";
 import { ATTACK_IDS, NO_CREDITS, directionEfficiency, attackEfficiency, efficiencyHex, shrinkRate, type DerivedCredits } from "../utils/volleyStats";
 import { courtBox, directionPoints, matchesOutcome, type OutcomeFilter } from "../utils/courtGeometry";
 
@@ -100,8 +94,6 @@ const props = withDefaults(
 // `(puntos − errores)/ataques` (verde ≥25%, ámbar ≥10%, rojo debajo; errores
 // 16/17). El saque conserva el color por resultado del rally.
 const isAttackFamily = computed(() => props.actionIds.every((id) => ATTACK_IDS.includes(id)));
-
-const { t } = useI18n();
 
 const W = 320;
 const H = 600;
@@ -271,7 +263,4 @@ const heat = computed(() =>
     }))
 );
 
-const attackerLabel = computed(() =>
-    props.rival ? t("courtMap.attackUpRival") : t("courtMap.attackUpUs")
-);
 </script>

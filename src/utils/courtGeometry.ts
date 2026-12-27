@@ -90,10 +90,14 @@ export function appPoint(token: string, side: Side, b: CourtBox): Pt | null {
     }
     if (token.startsWith("N")) return { x: colX(colOf(NET, token.slice(1))), y: b.netY };
     if (token.startsWith("B")) {
+        // El bloqueo sale del CENTRO de la celda de su zona delantera (4/3/2)
+        // en el campo de quien bloquea, como el PDF de la app, no de la red.
         const z = token.slice(1);
+        const cell = (side === "own" ? OWN_BLOCK : RIVAL_BLOCK).includes(z) ? cellPoint(z, side, b) : null;
+        if (cell) return cell;
         return side === "own"
-            ? { x: colX(colOf(OWN_BLOCK, z)), y: b.netY + 8 }
-            : { x: colX(colOf(RIVAL_BLOCK, z)), y: b.netY - 8 };
+            ? { x: colX(colOf(OWN_BLOCK, z)), y: b.netY + b.rowH / 2 }
+            : { x: colX(colOf(RIVAL_BLOCK, z)), y: b.netY - b.rowH / 2 };
     }
     if (token.startsWith("OT")) return { x: colX((Number(token.slice(2)) || 2) - 1), y: b.M / 2 };
     if (token.startsWith("OB")) return { x: colX((Number(token.slice(2)) || 2) - 1), y: b.H - b.M / 2 };

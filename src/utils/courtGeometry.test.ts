@@ -23,9 +23,9 @@ describe("courtGeometry (vectores calculados con CourtGeometry.swift)", () => {
     });
 
     it("bloqueo: B2 a la izquierda en ataque nuestro, como en las apps (B-03)", () => {
-        near(directionPoints("4#B2", false, b).to, 69.33, 292);
-        near(directionPoints("2#B4", false, b).to, 250.67, 292);
-        near(directionPoints("3#B3", false, b).to, 160, 292);
+        near(directionPoints("4#B2", false, b).to, 69.33, 254);
+        near(directionPoints("2#B4", false, b).to, 250.67, 254);
+        near(directionPoints("3#B3", false, b).to, 160, 254);
     });
 
     it("red y fuera en ataque nuestro (sin girar)", () => {
@@ -44,8 +44,8 @@ describe("courtGeometry (vectores calculados con CourtGeometry.swift)", () => {
         near(directionPoints("2#OL5", true, b).to, 308, 162);
         // Red y bloqueo nuestros.
         near(directionPoints("4#N4", true, b).to, 250.67, 300);
-        near(directionPoints("4#B2", true, b).to, 69.33, 292);
-        near(directionPoints("2#B4", true, b).to, 250.67, 292);
+        near(directionPoints("4#B2", true, b).to, 69.33, 254);
+        near(directionPoints("2#B4", true, b).to, 250.67, 254);
         // Caída en nuestra zona 1, mitad de fondo: arriba a la izquierda, lejos de la red.
         near(directionPoints("2#1C", true, b).to, 46.67, 47);
         // Saque rival desde su zona 1: abajo a la derecha.
@@ -81,10 +81,10 @@ describe("courtGeometry (vectores calculados con CourtGeometry.swift)", () => {
 
     it("blockout de 3 tramos: pasa por el bloqueo del que defiende", () => {
         const ours = directionPoints("4A#B2#OB1", false, b);
-        near(ours.via, 69.33, 292);
+        near(ours.via, 69.33, 254);
         near(ours.to, 69.33, 588);
         const theirs = directionPoints("4A#B2#OT3", true, b);
-        near(theirs.via, 69.33, 292);
+        near(theirs.via, 69.33, 254);
         expect(directionPoints("4A#6B", false, b).via).toBeNull();
         expect(directionPoints("4A#9C#OB1", false, b).via).toBeNull();
     });
@@ -97,5 +97,26 @@ describe("courtGeometry (vectores calculados con CourtGeometry.swift)", () => {
         expect(matchesOutcome(1, true, "point")).toBe(false);
         expect(matchesOutcome(undefined, false, "inplay")).toBe(true);
         expect(matchesOutcome(2, false, "all")).toBe(true);
+    });
+
+    it("ataque de la zona 2 a la zona 4 rival corta (y todas las combinaciones con subzona) siempre se resuelve", () => {
+        const { from, to } = directionPoints("2B#4A", false, b);
+        near(from, 273.33, 323);
+        near(to, 273.33, 277);
+        for (const rival of [false, true]) {
+            for (const f of ["2", "2A", "2B", "2C", "2D"]) {
+                for (const t of ["4", "4A", "4B", "4C", "4D"]) {
+                    const d = directionPoints(`${f}#${t}`, rival, b);
+                    expect(d.from).not.toBeNull();
+                    expect(d.to).not.toBeNull();
+                }
+            }
+        }
+    });
+
+    it("el bloqueo sale del centro de la celda de su zona delantera, también como origen", () => {
+        near(appPoint("B3", "rival", b), 160, 254);
+        near(appPoint("B3", "own", b), 160, 346);
+        near(directionPoints("B2#6A", false, b).from, 250.67, 346);
     });
 });
