@@ -251,6 +251,7 @@
     "a4": "Por cuenta. Con un solo plan gestionas todos los equipos y todas las temporadas que quieras, sin coste por equipo ni por jugadora."
   },
   "overlay": {
+    "rivalSub": "Cambio del rival",
     "timeout": "Tiempo muerto",
     "setEnd": "Fin del set {n}",
     "matchEnd": "Final",

@@ -251,6 +251,7 @@
     "a4": "Per account. One plan covers every team and every season you want, with no per-team or per-player cost."
   },
   "overlay": {
+    "rivalSub": "Opponent substitution",
     "timeout": "Timeout",
     "setEnd": "End of set {n}",
     "matchEnd": "Final",

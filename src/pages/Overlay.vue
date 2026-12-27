@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { collection, doc, getDocs, onSnapshot, query, where, type DocumentData, type Unsubscribe } from "firebase/firestore"
 import { overlayDb } from "../overlayFirestore"
+import { deriveRivalSubstitution, formatDorsal, previousOpponentRotation } from "../utils/rivalSubstitution"
 import { ADMIN_IDS, aid, deriveCredits, isRival, overlaySetsWon, pointsOrigin, rivalServing, sortChronological } from "../utils/volleyStats"
 import TeamCrest from "../components/TeamCrest.vue"
 import { safeLogoUrl } from "../utils/teamLogo"
@@ -579,6 +580,9 @@ interface BannerItem {
     team?: "us" | "them"
     playerIn?: string
     playerOut?: string
+    /** Cambio del rival: dorsales ya formateados ("#12"); vacíos = texto genérico. */
+    rivalIns?: string[]
+    rivalOuts?: string[]
     setNumber?: number
 }
 const bannerQueue = ref<BannerItem[]>([])
@@ -615,7 +619,9 @@ function formatPlayer(p: any): string {
 // Substitution ("99"): own subs carry our outgoing player in `player`. With
 // rival-rotation tracking on, the apps ALSO publish a "99" for a rival lineup
 // change, with `player` = the rival sentinel (id "0") and no `player_in` —
-// that one carries no names to show, so it gets no banner (auditoría GH-01).
+// that one has no names, only dorsals: the banner is the rival's, with ↑/↓
+// derived from the previous `opponent_rotation` of the same set (generic text
+// when it can't be derived).
 function handleLiveStat(s: any) {
     const id = aid(s)
     if (id === "0") {
@@ -627,8 +633,17 @@ function handleLiveStat(s: any) {
         return
     }
     if (id === "99") {
-        if (isRival(s)) return
-        enqueueBanner({ kind: "sub", playerIn: formatPlayer(s?.player_in), playerOut: formatPlayer(s?.player) })
+        if (isRival(s)) {
+            const diff = deriveRivalSubstitution(previousOpponentRotation(allStats.value, s), s?.opponent_rotation)
+            enqueueBanner({
+                kind: "sub",
+                team: "them",
+                rivalIns: diff?.ins.map(formatDorsal) ?? [],
+                rivalOuts: diff?.outs.map(formatDorsal) ?? [],
+            })
+            return
+        }
+        enqueueBanner({ kind: "sub", team: "us", playerIn: formatPlayer(s?.player_in), playerOut: formatPlayer(s?.player) })
         return
     }
     if (id === "98") return
@@ -640,7 +655,8 @@ function handleLiveStat(s: any) {
 // ?demo=banners: in-play mock data plus a timeout/substitution loop, so the
 // banners can be placed and sized in OBS without a live match.
 const DEMO_BANNERS: Omit<BannerItem, "id">[] = [
-    { kind: "sub", playerIn: "7 Demo In", playerOut: "12 Demo Out" },
+    { kind: "sub", team: "us", playerIn: "7 Demo In", playerOut: "12 Demo Out" },
+    { kind: "sub", team: "them", rivalIns: ["#12"], rivalOuts: ["#7"] },
     { kind: "timeout", team: "us" },
     { kind: "timeout", team: "them" },
 ]
@@ -665,7 +681,6 @@ watch(
 const bannerChipColor = computed(() => {
     const b = activeBanner.value
     if (!b) return "#93a4bd"
-    if (b.kind === "sub") return usColor.value
     return b.team === "us" ? usColor.value : b.team === "them" ? themColor.value : "#93a4bd"
 })
 // Vertical layout (top/bottom edge) keeps the original team-color left
@@ -1091,14 +1106,20 @@ onUnmounted(() => {
                                 </span>
                             </div>
                             <div v-else class="banner-sub">
-                                <!-- Only our own substitutions get a banner (see handleLiveStat) — spell
-                                     out the team explicitly (chip + name) so it reads the same way the
+                                <!-- Spell out the team (chip + name) so it reads the same way the
                                      timeout banner names its requester. -->
                                 <div class="banner-team-row">
-                                    <span class="chip" :style="{ background: usColor }"></span>
-                                    <span class="banner-team">{{ usName }}</span>
+                                    <span class="chip" :style="{ background: activeBanner.team === 'them' ? themColor : usColor }"></span>
+                                    <span class="banner-team">{{ activeBanner.team === "them" ? themName : usName }}</span>
                                 </div>
-                                <div class="banner-sub-rows">
+                                <div v-if="activeBanner.team === 'them'" class="banner-sub-rows">
+                                    <template v-if="activeBanner.rivalIns?.length || activeBanner.rivalOuts?.length">
+                                        <span v-if="activeBanner.rivalIns?.length" class="banner-sub-row"><span class="arrow arrow-in">↑</span>{{ activeBanner.rivalIns.join(", ") }}</span>
+                                        <span v-if="activeBanner.rivalOuts?.length" class="banner-sub-row"><span class="arrow arrow-out">↓</span>{{ activeBanner.rivalOuts.join(", ") }}</span>
+                                    </template>
+                                    <span v-else class="banner-sub-row">{{ t("overlay.rivalSub") }}</span>
+                                </div>
+                                <div v-else class="banner-sub-rows">
                                     <span class="banner-sub-row"><span class="arrow arrow-in">↑</span>{{ activeBanner.playerIn }}</span>
                                     <span class="banner-sub-row"><span class="arrow arrow-out">↓</span>{{ activeBanner.playerOut }}</span>
                                 </div>
