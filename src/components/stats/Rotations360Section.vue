@@ -24,7 +24,7 @@
                 <span class="font-semibold text-slate-400 px-1 pt-2 border-t border-white/10">{{ $t('team.rotationsAverages') }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ pct(kpiSideOut.won, kpiSideOut.total) }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ pct(kpiBreak.won, kpiBreak.total) }}</span>
-                <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ receptionMarkPercent(rotationAverages.rec) }}</span>
+                <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ rotationAverages.recTotal ? pct(rotationAverages.recPos, rotationAverages.recTotal) : '—' }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ efficiencyLabel(rotationAverages.eff) }}</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ Math.round(rotationAverages.err * 100) }}%</span>
                 <span class="text-center pt-2 border-t border-white/10 text-slate-300">{{ rotationAverages.rallies }}</span>
@@ -109,7 +109,6 @@ import {
     RECEPTION_OVERPASS,
     isPointEnder,
     pct,
-    receptionMarkPercent,
     receptionTotals,
     rotationAttackEfficiency,
     rotationBreakdown,
@@ -157,7 +156,10 @@ const rotationAverages = computed(() => {
     return {
         so: kpiSideOut.value.total ? kpiSideOut.value.won / kpiSideOut.value.total : 0,
         br: kpiBreak.value.total ? kpiBreak.value.won / kpiBreak.value.total : 0,
-        rec: kpiReception.value.total ? kpiReception.value.sum / kpiReception.value.total : 0,
+        // Pos% = ("4" + "3") / recepciones propias, igual que la app.
+        rec: kpiReception.value.total ? (kpiReception.value.perfect + kpiReception.value.good) / kpiReception.value.total : 0,
+        recPos: kpiReception.value.perfect + kpiReception.value.good,
+        recTotal: kpiReception.value.total,
         eff: attackEfficiency(kpiAttack.value),
         err: ralliesSum ? errSum / ralliesSum : 0,
         rallies: ralliesSum,
@@ -185,14 +187,14 @@ const rotationCells = computed(() => {
     return rotationRows.value.map((r) => {
         const soRate = r.soTotal ? r.soWon / r.soTotal : 0;
         const brRate = r.brTotal ? r.brWon / r.brTotal : 0;
-        const recRate = r.recTotal ? r.recSum / r.recTotal : 0;
+        const recRate = r.recTotal ? r.recPos / r.recTotal : 0;
         const effRate = rotationAttackEfficiency(r);
         const errRate = r.rallies ? r.ourErrors / r.rallies : 0;
         return {
             n: r.n,
             so: { text: r.soTotal ? pct(r.soWon, r.soTotal) : "—", style: heatStyle(soRate, avg.so, 0.15, false, r.soTotal > 0) },
             br: { text: r.brTotal ? pct(r.brWon, r.brTotal) : "—", style: heatStyle(brRate, avg.br, 0.15, false, r.brTotal > 0) },
-            rec: { text: r.recTotal ? receptionMarkPercent(recRate) : "—", style: heatStyle(recRate, avg.rec, 0.6, false, r.recTotal > 0) },
+            rec: { text: r.recTotal ? pct(r.recPos, r.recTotal) : "—", style: heatStyle(recRate, avg.rec, 0.2, false, r.recTotal > 0) },
             eff: { text: r.atkTotal ? efficiencyLabel(effRate) : "—", style: heatStyle(effRate, avg.eff, 0.15, false, r.atkTotal > 0) },
             err: {
                 text: r.rallies ? `${r.ourErrors} · ${Math.round(errRate * 100)}%` : "—",

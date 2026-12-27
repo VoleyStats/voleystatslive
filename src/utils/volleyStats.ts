@@ -941,7 +941,8 @@ export interface RotationRow {
     rawSoWon: number;
     brWon: number;
     brTotal: number;
-    recSum: number;
+    /** Recepciones positivas ("4" + "3") y recepciones propias totales: Pos% = recPos / recTotal. */
+    recPos: number;
     recTotal: number;
     atkKills: number;
     atkErrors: number;
@@ -965,7 +966,7 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         if (!Number.isFinite(r) || r < 1 || r > 6) continue;
         const e =
             map.get(r) ??
-            ({ n: r, soWon: 0, soTotal: 0, rivalServes: 0, rawSoWon: 0, brWon: 0, brTotal: 0, recSum: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
+            ({ n: r, soWon: 0, soTotal: 0, rivalServes: 0, rawSoWon: 0, brWon: 0, brTotal: 0, recPos: 0, recTotal: 0, atkKills: 0, atkErrors: 0, atkTotal: 0, ourErrors: 0, rallies: 0, netDiff: 0 } as RotationRow);
         if (s.to !== 0) {
             if (rivalServing(s)) {
                 e.rivalServes++;
@@ -983,8 +984,8 @@ export function rotationBreakdown(gameStats: StatDoc[], d: DerivedCredits): Rota
         if (!isRival(s)) {
             const id = aid(s);
             if (id in RECEPTION_VALUES) {
-                e.recSum += RECEPTION_VALUES[id];
                 e.recTotal++;
+                if (id === "4" || id === "3") e.recPos++;
             }
             if (ATTACK_IDS.includes(id)) {
                 e.atkTotal++;
