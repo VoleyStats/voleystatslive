@@ -29,6 +29,7 @@ import {
     radarAxes,
     ratings,
     rotationBreakdown,
+    serveBreakdown,
     serveChart,
     serveLine,
     serveEVS,
@@ -47,7 +48,7 @@ import {
     wonServingByServer,
     type StatDoc,
 } from "./volleyStats";
-import { attackSkillTable, serveSkillTable } from "./teamTables";
+import { attackSkillTable, receiveSkillTable, serveSkillTable } from "./teamTables";
 
 // --- fábrica de filas --------------------------------------------------------
 const ME = { id: "p1", name: "Ana" };
@@ -205,8 +206,26 @@ describe("saque (D1): ids 8,15,32,39,40,41; por server; sin rival; sin K1", () =
         // P-G (BP%): rallies cerrados con ella al saque: ace (ganado), 15 y 32 (perdidos), 13 (ganado)
         expect(breakByServer(raw).get("p1")).toEqual({ total: 4, won: 2 });
         expect(p1.texts?.pgbp).toBe("2 (50%)");
-        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "g2", "g1", "errors", "pos", "pgbp"]);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "g2", "ok", "g1", "errors", "pos", "pgbp"]);
         expect(t.total.values.total).toBe(7);
+    });
+    it("tabla: el saque 52 va a la columna '!' (no a '+') y las columnas suman el total", () => {
+        const r = [st("41", { to: 0 }), st("52", { to: 0 }), st("40", { to: 0 }), st("39", { to: 0 }), st("15", { to: 2 })];
+        const d = deriveCredits(r);
+        const t = serveSkillTable(r, r, d);
+        const v = t.total.values;
+        expect(v).toMatchObject({ total: 5, g3: 1, ok: 1, g2: 1, g1: 1, errors: 1 });
+        expect(v.aces + v.g3 + v.ok + v.g2 + v.g1 + v.errors).toBe(v.total);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "g2", "ok", "g1", "errors", "pos", "pgbp"]);
+        expect(serveBreakdown(r, d).medium).toBe(2); // los resúmenes de 3 cubos siguen contando el 52 en medio
+    });
+    it("tabla recepción: ++, +, !, -, overpass, err y suman el total", () => {
+        const r = [st("4"), st("3"), st("51"), st("2"), st("1"), st("22")];
+        const t = receiveSkillTable(r);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "g3", "g2", "ok", "g1", "overpass", "errors"]);
+        const v = t.total.values;
+        expect(v).toMatchObject({ total: 6, g3: 1, g2: 1, ok: 1, g1: 1, overpass: 1, errors: 1 });
+        expect(v.g3 + v.g2 + v.ok + v.g1 + v.overpass + v.errors).toBe(v.total);
     });
     it("donut: errores por detalle Net/Out/otro (32 sin detalle va a otros)", () => {
         const r = [st("15", { to: 2, detail: "Net" }), st("15", { to: 2, detail: "Out" }), st("32", { to: 2 })];
@@ -702,5 +721,26 @@ describe("notas nuevas ! (51 recepción / 52 saque)", () => {
         const d = deriveCredits(rows);
         expect(serveMark(rows, d, "p1").mark).toBe(1);
         expect(serveChart(rows, d, "p1")).toMatchObject({ total: 2, medium: 2 });
+    });
+});
+
+describe("side-out modificado (modSO%)", () => {
+    // Rallies con saque rival: ganado normal, perdido normal, y dos que cierra
+    // un error de saque del rival (15 y 32 en fila rival) -> no cuentan.
+    const rows = [
+        rv("9", { to: 1, rot: 1 }),
+        rv("9", { to: 2, rot: 1 }),
+        rv("15", { to: 1, rot: 1 }),
+        rv("32", { to: 1, rot: 2 }),
+        st("15", { to: 2, rot: 2 }), // error de saque PROPIO (server propio): es break, no toca el SO
+    ];
+    it("quita de numerador y denominador los errores de saque del rival", () => {
+        expect(sideOutStats(rows)).toEqual({ total: 4, won: 3 });
+        expect(modifiedSideOut(rows)).toEqual({ total: 2, won: 1 });
+    });
+    it("por rotación: soModWon/soModTotal sin sus errores de saque; SO, rallies y BP crudos", () => {
+        const r = rotationBreakdown(rows, deriveCredits(rows));
+        expect(r[0]).toMatchObject({ n: 1, soTotal: 3, soWon: 2, soModTotal: 2, soModWon: 1, rallies: 3, netDiff: 2 * 2 - 3 });
+        expect(r[1]).toMatchObject({ n: 2, soTotal: 1, soWon: 1, soModTotal: 0, soModWon: 0, brTotal: 1, brWon: 0, rallies: 2 });
     });
 });
