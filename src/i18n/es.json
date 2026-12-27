@@ -251,6 +251,7 @@
     "a4": "Por cuenta. Con un solo plan gestionas todos los equipos y todas las temporadas que quieras, sin coste por equipo ni por jugadora."
   },
   "overlay": {
+    "rivalSub": "Cambio del rival",
     "timeout": "Tiempo muerto",
     "setEnd": "Fin del set {n}",
     "matchEnd": "Final",
@@ -570,6 +571,8 @@
     "rotationsTitle": "Rotaciones (360°)",
     "rotationsAverages": "Medias",
     "colSO": "SO%",
+    "colSOMod": "SO mod.",
+    "colSOHint": "Sin contar sus errores de saque",
     "colBR": "BR%",
     "colRec": "Rec Pos%",
     "colEff": "Efic.",
@@ -588,6 +591,9 @@
     "tableEmpty": "Sin datos para esta destreza",
     "colKills": "Puntos",
     "colAces": "Aces",
+    "colPP": "++",
+    "colP": "+",
+    "colM": "-",
     "col3": "3",
     "col2": "2",
     "col1": "1",
@@ -606,6 +612,13 @@
     "posPctMerged": "Pos% (#%)"
   },
   "courtMap": {
+    "filterLabel": "Filtrar por resultado",
+    "filter": {
+      "all": "Todos",
+      "inplay": "En juego",
+      "point": "Punto",
+      "error": "Error"
+    },
     "attackUpUs": "Tus jugadoras atacan hacia arriba",
     "attackUpRival": "El rival ataca hacia arriba",
     "summaryEff": "Flecha verde = eficiencia ≥ 25 % · ámbar ≥ 10 % · roja por debajo · grosor = frecuencia",

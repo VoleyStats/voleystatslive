@@ -251,6 +251,7 @@
     "a4": "Per account. One plan covers every team and every season you want, with no per-team or per-player cost."
   },
   "overlay": {
+    "rivalSub": "Opponent substitution",
     "timeout": "Timeout",
     "setEnd": "End of set {n}",
     "matchEnd": "Final",
@@ -570,6 +571,8 @@
     "rotationsTitle": "Rotations (360°)",
     "rotationsAverages": "Averages",
     "colSO": "SO%",
+    "colSOMod": "Mod. SO",
+    "colSOHint": "Not counting their serve errors",
     "colBR": "BR%",
     "colRec": "Rec Pos%",
     "colEff": "Eff.",
@@ -588,6 +591,9 @@
     "tableEmpty": "No data for this skill",
     "colKills": "Points",
     "colAces": "Aces",
+    "colPP": "++",
+    "colP": "+",
+    "colM": "-",
     "col3": "3",
     "col2": "2",
     "col1": "1",
@@ -606,6 +612,13 @@
     "posPctMerged": "Pos% (#%)"
   },
   "courtMap": {
+    "filterLabel": "Filter by outcome",
+    "filter": {
+      "all": "All",
+      "inplay": "In play",
+      "point": "Point",
+      "error": "Error"
+    },
     "attackUpUs": "Your players attack upward",
     "attackUpRival": "The opponent attacks upward",
     "summaryEff": "Green arrow = efficiency ≥ 25% · amber ≥ 10% · red below · thickness = how often it was used",
