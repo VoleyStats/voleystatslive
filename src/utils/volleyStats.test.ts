@@ -192,7 +192,7 @@ describe("saque (D1): ids 8,15,32,39,40,41; por server; sin rival; sin K1", () =
         const v = t.total.values;
         expect(v).toMatchObject({ total: 5, g3: 1, ok: 1, g2: 1, g1: 1, errors: 1 });
         expect(v.aces + v.g3 + v.ok + v.g2 + v.g1 + v.errors).toBe(v.total);
-        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "ok", "g2", "g1", "errors", "wonServing"]);
+        expect(t.columns.map((c) => c.key)).toEqual(["total", "aces", "g3", "g2", "ok", "g1", "errors", "wonServing"]);
         expect(serveBreakdown(r, d).medium).toBe(2); // los resúmenes de 3 cubos siguen contando el 52 en medio
     });
     it("tabla recepción: ++, +, !, -, overpass, err y suman el total", () => {
