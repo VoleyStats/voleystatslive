@@ -744,3 +744,17 @@ describe("side-out modificado (modSO%)", () => {
         expect(r[1]).toMatchObject({ n: 2, soTotal: 1, soWon: 1, soModTotal: 0, soModWon: 0, brTotal: 1, brWon: 0, rallies: 2 });
     });
 });
+
+describe("recepción por rotación = Pos% (\"4\" + \"3\") / recepciones propias", () => {
+    it("cuenta positivas sobre todas las recepciones propias (pasada y error siguen en el denominador)", () => {
+        const rows = [
+            st("4", { rot: 3 }),
+            st("3", { rot: 3 }),
+            st("2", { rot: 3 }),
+            st("22", { rot: 3 }),
+            rv("9", { to: 1, rot: 3 }),
+        ];
+        const [r] = rotationBreakdown(rows, deriveCredits(rows));
+        expect(r).toMatchObject({ n: 3, recPositive: 2, recTotal: 4 });
+    });
+});
