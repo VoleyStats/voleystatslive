@@ -90,10 +90,13 @@ export function appPoint(token: string, side: Side, b: CourtBox): Pt | null {
     }
     if (token.startsWith("N")) return { x: colX(colOf(NET, token.slice(1))), y: b.netY };
     if (token.startsWith("B")) {
+        // Franja de bloqueo de la app (blockOwn/blockRival): la mitad de una
+        // fila (rowH/2) pegada a la red en el campo de quien bloquea. El
+        // origen es el centro de la celda de esa franja (B4/B3/B2).
         const z = token.slice(1);
         return side === "own"
-            ? { x: colX(colOf(OWN_BLOCK, z)), y: b.netY + 8 }
-            : { x: colX(colOf(RIVAL_BLOCK, z)), y: b.netY - 8 };
+            ? { x: colX(colOf(OWN_BLOCK, z)), y: b.netY + b.rowH / 4 }
+            : { x: colX(colOf(RIVAL_BLOCK, z)), y: b.netY - b.rowH / 4 };
     }
     if (token.startsWith("OT")) return { x: colX((Number(token.slice(2)) || 2) - 1), y: b.M / 2 };
     if (token.startsWith("OB")) return { x: colX((Number(token.slice(2)) || 2) - 1), y: b.H - b.M / 2 };
